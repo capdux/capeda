@@ -1,0 +1,7 @@
+.cap/
+bin/
+temp/
+*.o
+*.so
+*.a
+*.tar.zst

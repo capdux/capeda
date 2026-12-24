@@ -1,0 +1,24 @@
+{
+  "name": "capeda",
+  "ver": "0.1.0",
+  "license": "MIT",
+  "description": "CapEDA — AI-Native Headless EDA & 3D Enclosure Platform (KiCad Headless OS Worker Pool + Sculta Rust 3D/STEP + Code-as-Circuit + Paid Expert Review + Verified Group Buy)",
+  "main": "src/main.cp",
+  "scripts": {
+    "test": "cap test -m --jobs 4",
+    "build": "cap build -r -f",
+    "start": "cap src/main.cp"
+  },
+  "dep": {},
+  "build": {
+    "entry": "src/main.cp",
+    "opt": "fast",
+    "out_dir": "bin",
+    "link_libs": [
+      "sqlite3"
+    ],
+    "targets": [
+      "native"
+    ]
+  }
+}

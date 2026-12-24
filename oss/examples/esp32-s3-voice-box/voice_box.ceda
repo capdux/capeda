@@ -1,0 +1,26 @@
+# CapEDA Benchmark #1 — ESP32-S3 AI Voice Box (CERN-OHL-W-2.0)
+# Modeled after Espressif ESP32-S3-BOX architecture using 5 verified @eda/* hardware blocks.
+board "esp32-s3-voice-box" 68 54 4
+
+# Core MCU with antenna keepout & EN RC reset
+use @eda/esp32-s3-core at 34 14
+
+# USB-C 5.1k CC + ESD + TP4056 LiPo charger + ME6211 3.3V LDO
+use @eda/typec-lipo-charger at 34 50
+
+# Audio chain: ES8311 codec + INMP441 MEMS mic + MAX98357A Class-D speaker amp
+use @eda/es8311-audio at 16 30
+use @eda/inmp441-mic at 12 18
+use @eda/max98357-amp at 54 32
+
+# Synchronized ESP-IDF GPIO assignments (zero conflicts enforced by compiler)
+gpio PIN_I2S_MCLK 2 I2S_MCLK
+gpio PIN_I2S_BCLK 17 I2S_BCLK
+gpio PIN_I2S_WS 45 I2S_WS
+gpio PIN_I2S_DOUT 15 I2S_DOUT
+gpio PIN_I2S_DIN 16 I2S_DIN
+gpio PIN_I2C_SDA 8 I2C_SDA
+gpio PIN_I2C_SCL 18 I2C_SCL
+gpio PIN_BTN_WAKE 0 BTN_WAKE
+gpio PIN_BTN_MUTE 1 BTN_MUTE
+gpio PIN_LED_RGB 48 LED_RGB
