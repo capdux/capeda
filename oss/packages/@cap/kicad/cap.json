@@ -8,7 +8,7 @@
     "repo": "https://github.com/capdux/capeda/releases/download/v0.7.0",
     "linux-x86_64": {
       "asset": "libkicad_headless-linux-x86_64.tar.zst",
-      "sha256": "9fd36d607aba6bfd9d2275205e8bbaf7c60898c120ca385edd8da625a1c8d3fc"
+      "sha256": "5c088768d1813c07e8eb652b65265079bc233ea16693dc89307e21adbac94976"
     }
   }
 }
