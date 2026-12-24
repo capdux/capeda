@@ -1,0 +1,14 @@
+{
+  "name": "@cap/sculta",
+  "ver": "0.7.0",
+  "license": "GPL-3.0-or-later",
+  "description": "Strict-RAII CP isolated OS worker bindings for pure-Rust Sculta headless 3D/STEP/3MF/GLB/PNG modeling engine (zero GPU).",
+  "main": "src/index.cp",
+  "binary_release": {
+    "repo": "https://github.com/capdux/capeda/releases/download/v0.7.0",
+    "linux-x86_64": {
+      "asset": "sculta-linux-x86_64.tar.zst",
+      "sha256": "e1ce208eab26537ee5bbc5577d46adf2ae4d6f0a02609399da365e31d1aae335"
+    }
+  }
+}

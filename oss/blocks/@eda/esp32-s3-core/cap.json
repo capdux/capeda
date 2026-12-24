@@ -1,0 +1,15 @@
+{
+  "name": "@eda/esp32-s3-core",
+  "ver": "0.7.0",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "description": "ESP32-S3-WROOM-1 core MCU block with EN RC reset, decoupling & 18mm RF antenna keepout",
+  "verified_lcsc": [
+    "C2913202",
+    "C25744",
+    "C1525",
+    "C19702"
+  ],
+  "registry": "https://capdux.org"
+}
