@@ -22,6 +22,7 @@ import { packageCedaTurnkey } from "./mfg/packager.cp";
 import { auditCedaBom } from "./mfg/bomAudit.cp";
 import { certifyCedaProduction } from "./mfg/certify.cp";
 import { generateCedaBringupPlan } from "./mfg/bringupPlan.cp";
+import { auditCedaSupplyResilience } from "./mfg/altParts.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -204,7 +205,8 @@ fn printUsage() {
     printOut("  capeda bringup <file.ceda>            (Zero-smoke lab bring-up & 5-unit factory QA plan)");
     printOut("  capeda firmware <file.ceda>           (Tri-target firmware sync: Linux .dtsi + Native CP)");
     printOut("  capeda emc <file.ceda> [board.pcb]    (FCC/CE/SRRC EMC & ESD pre-compliance audit)");
-    printOut("  capeda certify <file.ceda> <out_dir>  (6-Dimension Production Hardware Certificate)");
+    printOut("  capeda alternates <file.ceda>         (Supply-chain AVL & pin-to-pin LCSC alternates)");
+    printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
 
@@ -457,6 +459,30 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc, ceda_p) catch {
             printOut("Error: failed to format fit-check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "alternates")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda alternates <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let rep = auditCedaSupplyResilience(alloc, dsl.asSlice()) catch {
+            printOut("Error: failed to compute supply-chain AVL alternates");
+            return;
+        };
+        defer rep.~init();
+        let md = rep.toMarkdown(alloc) catch {
+            printOut("Error: failed to format AVL report");
             return;
         };
         defer md.~init();

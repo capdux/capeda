@@ -24,6 +24,7 @@ import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
 import { certifyCedaProduction } from "../mfg/certify.cp";
 import { generateCedaBringupPlan } from "../mfg/bringupPlan.cp";
+import { auditCedaSupplyResilience } from "../mfg/altParts.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
@@ -182,7 +183,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_synthesize_ceda\",\"description\":\"Synthesize a verified, zero-hallucination .ceda Code-as-Circuit design from natural-language Chinese/English prompt with BOM cost & thermal estimate\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"prompt\":{{\"type\":\"string\"}}}},\"required\":[\"prompt\"]}}}}," ++
             "{{\"name\":\"eda_bringup_plan\",\"description\":\"Generate a zero-smoke power-on bring-up checklist (unpowered R-to-GND, bench ILIM, +/-3% rail windows, I2C/HDMI/NVMe/Audio QA & 5-unit burn-in gate)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_export_firmware\",\"description\":\"Generate synchronized Linux ARM64/RK3576 DeviceTree (.dtsi) & Native CP (boardPins.cp) firmware pinout modules directly from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_emc_precheck\",\"description\":\"Run 7-point FCC Part 15 / CE RED / SRRC EMC & ESD pre-compliance audit (solid GND plane, TVS/ESD diodes, decoupling ratio, buck EMI loop, RF keepout)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_emc_precheck\",\"description\":\"Run 7-point FCC Part 15 / CE RED / SRRC EMC & ESD pre-compliance audit (solid GND plane, TVS/ESD diodes, decoupling ratio, buck EMI loop, RF keepout)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_bom_alternates\",\"description\":\"Audit supply-chain resilience and resolve verified pin-to-pin JLCPCB/LCSC secondary AVL alternates for every BOM part\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -483,6 +485,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             defer d.~init();
             let rep = auditCedaEmc(alloc, d.asSlice(), "") catch {
                 return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"emc_audit_failed\"}", true);
+            };
+            defer rep.~init();
+            let js = rep.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_bom_alternates")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let rep = auditCedaSupplyResilience(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"avl_audit_failed\"}", true);
             };
             defer rep.~init();
             let js = rep.toJson(alloc) catch return McpError.OutOfMemory;

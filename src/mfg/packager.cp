@@ -37,6 +37,7 @@ import { solveJlcpcbStackup } from "../kicad/stackup.cp";
 import { auditDesignEmc } from "../kicad/emcAudit.cp";
 import { auditDesignBom } from "./bomAudit.cp";
 import { generateBringupPlan } from "./bringupPlan.cp";
+import { auditDesignSupplyResilience } from "./altParts.cp";
 import { compileLinuxDeviceTreeDtsi, compileCpBoardPinsModule } from "../dsl/firmwareSync.cp";
 
 pub err PackagerError {
@@ -179,6 +180,10 @@ pub fn packageCedaSourceTurnkey(
     defer bom_rep.~init();
     let bom_md = bom_rep.toMarkdown(alloc, design.name.asSlice()) catch return PackagerError.CompileError;
     defer bom_md.~init();
+    let avl_rep = auditDesignSupplyResilience(alloc, &design) catch return PackagerError.CompileError;
+    defer avl_rep.~init();
+    let avl_md = avl_rep.toMarkdown(alloc) catch return PackagerError.CompileError;
+    defer avl_md.~init();
     let stk = solveJlcpcbStackup("JLC04161H-7628") catch return PackagerError.CompileError;
     let stk_md = stk.toMarkdown(alloc) catch return PackagerError.CompileError;
     defer stk_md.~init();
@@ -202,6 +207,7 @@ pub fn packageCedaSourceTurnkey(
     let p_bring = joinPath(alloc, out_dir, "BRINGUP_CHECKLIST.md")?; defer p_bring.~init();
     let p_th = joinPath(alloc, out_dir, "THERMAL_BUDGET.md")?; defer p_th.~init();
     let p_boma = joinPath(alloc, out_dir, "BOM_COST_AUDIT.md")?; defer p_boma.~init();
+    let p_avl = joinPath(alloc, out_dir, "AVL_ALTERNATES.md")?; defer p_avl.~init();
     let p_stk = joinPath(alloc, out_dir, "STACKUP_IMPEDANCE.md")?; defer p_stk.~init();
     let p_emc = joinPath(alloc, out_dir, "EMC_PRECOMPLIANCE.md")?; defer p_emc.~init();
     let p_erc = joinPath(alloc, out_dir, "real_erc.json")?; defer p_erc.~init();
@@ -222,6 +228,7 @@ pub fn packageCedaSourceTurnkey(
     writeFileSync(p_bring.asSlice(), bringup_md.asSlice());
     writeFileSync(p_th.asSlice(), th_md.asSlice());
     writeFileSync(p_boma.asSlice(), bom_md.asSlice());
+    writeFileSync(p_avl.asSlice(), avl_md.asSlice());
     writeFileSync(p_stk.asSlice(), stk_md.asSlice());
 
     let erc_errs: u32 = 0;
@@ -298,6 +305,7 @@ pub fn packageCedaSourceTurnkey(
     appendManifestEntry(&man, &first, "BRINGUP_CHECKLIST.md", bringup_md.asSlice())?;
     appendManifestEntry(&man, &first, "THERMAL_BUDGET.md", th_md.asSlice())?;
     appendManifestEntry(&man, &first, "BOM_COST_AUDIT.md", bom_md.asSlice())?;
+    appendManifestEntry(&man, &first, "AVL_ALTERNATES.md", avl_md.asSlice())?;
     appendManifestEntry(&man, &first, "STACKUP_IMPEDANCE.md", stk_md.asSlice())?;
     appendManifestEntry(&man, &first, "EMC_PRECOMPLIANCE.md", emc_md.asSlice())?;
     appendManifestEntry(&man, &first, "si_audit.json", si_json.asSlice())?;
