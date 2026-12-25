@@ -19,7 +19,7 @@
 ## Quick Start
 
 ```bash
-# Build native capeda CLI (v1.0.0-rc1)
+# Build native capeda CLI (v1.0.0)
 /root/.cap/bin/cap build
 
 # Environment health check
@@ -70,10 +70,13 @@
 # Generate Supply-Chain AVL & Pin-to-Pin LCSC Alternate Matrix (dual-source resilience)
 ./bin/capeda alternates oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (17 live hardware tools) for CapClaw / Claude Code / AI agents
+# Compute JLCPCB SMT array panelization (<=250x250mm, Tab-Route Mouse-Bites vs V-Score, fiducials & stencil)
+./bin/capeda panelize oss/examples/caphost-s76/caphost_s76_carrier.ceda 100
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (18 live hardware tools) for CapClaw / Claude Code / AI agents
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 30-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 31-suite parallel tests (0 bytes leaked)
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

@@ -23,6 +23,7 @@ import { auditCedaBom } from "./mfg/bomAudit.cp";
 import { certifyCedaProduction } from "./mfg/certify.cp";
 import { generateCedaBringupPlan } from "./mfg/bringupPlan.cp";
 import { auditCedaSupplyResilience } from "./mfg/altParts.cp";
+import { computeCedaPanelPlan } from "./mfg/panelize.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -68,7 +69,7 @@ fn readProcCmdline(alloc: std.mem.Allocator): OwnedBytes {
     return out;
 }
 
-pub const CAPEDA_VERSION: string = "1.0.0-rc1";
+pub const CAPEDA_VERSION: string = "1.0.0";
 pub const CAPEDA_DOMAIN: string = "eda.capdux.app";
 
 /// Open-source / private hardware licensing presets (OSHWA & CapEDA dual-track policy).
@@ -206,6 +207,7 @@ fn printUsage() {
     printOut("  capeda firmware <file.ceda>           (Tri-target firmware sync: Linux .dtsi + Native CP)");
     printOut("  capeda emc <file.ceda> [board.pcb]    (FCC/CE/SRRC EMC & ESD pre-compliance audit)");
     printOut("  capeda alternates <file.ceda>         (Supply-chain AVL & pin-to-pin LCSC alternates)");
+    printOut("  capeda panelize <file.ceda> [qty]     (JLCPCB SMT array panelizer: V-Score vs Tab-Route)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -459,6 +461,32 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc, ceda_p) catch {
             printOut("Error: failed to format fit-check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "panelize")) {
+        const ceda_p = it.next() ?? "";
+        const qty_s = it.next() ?? "100";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda panelize <file.ceda> [qty]");
+            return;
+        }
+        const qty: u32 = std.fmt.parseInt(u32, qty_s, 10) catch 100;
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let plan = computeCedaPanelPlan(alloc, dsl.asSlice(), qty) catch {
+            printOut("Error: failed to compute SMT panelization plan");
+            return;
+        };
+        defer plan.~init();
+        let md = plan.toMarkdown(alloc) catch {
+            printOut("Error: failed to format panelization plan");
             return;
         };
         defer md.~init();

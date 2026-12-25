@@ -19,7 +19,7 @@
 ## 快速开始
 
 ```bash
-# 编译原生 capeda CLI (v1.0.0-rc1)
+# 编译原生 capeda CLI (v1.0.0)
 /root/.cap/bin/cap build
 
 # 本地环境一键体检
@@ -70,10 +70,13 @@
 # 生成供应链 AVL Pin-to-Pin 嘉立创 LCSC 二供替代矩阵与单源缺货风险表
 ./bin/capeda alternates oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（17 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
+# 自动计算嘉立创 SMT 最优拼板方案（<=250x250mm、邮票孔 vs V-Cut、5mm 工艺边、Mark 点与钢网）
+./bin/capeda panelize oss/examples/caphost-s76/caphost_s76_carrier.ceda 100
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（18 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 30 套件并行回归（0 字节泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 31 套件并行回归（0 字节泄漏）
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```
