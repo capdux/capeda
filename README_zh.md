@@ -109,10 +109,13 @@
 # 10ms 编排 8 大真实引擎一键生成一页纸硬件投产/拼单决策总览书
 ./bin/capeda dossier oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（30 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 一键生成 RK3576 Linux ARM64 Bash 或 ESP-IDF C99 I2C 板级产测自检脚本
+./bin/capeda diag-script oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（31 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（100 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、30 工具 MCP E2E & 45 套件全绿
+# 全仓 4 重质量门禁（102 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、31 工具 MCP E2E & 46 套件全绿
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

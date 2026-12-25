@@ -41,6 +41,7 @@ import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
 import { generateTriFirmwareFromCeda } from "./dsl/firmwareSync.cp";
 import { auditCedaSystemHarness } from "./dsl/systemHarness.cp";
+import { generateCedaDiagScript } from "./dsl/bringupScript.cp";
 
 @c extern fn read(fd: i32, buf: *!, count: usize): isize;
 @c extern fn write(fd: i32, buf: *const !, count: usize): isize;
@@ -233,6 +234,7 @@ fn printUsage() {
     printOut("  capeda weight-ship <file.ceda>        (Physical mass, ESD box tare & Group-Buy global shipping)");
     printOut("  capeda battery <file.ceda>            (Battery runtime, fast charge & 24/7 electricity cost)");
     printOut("  capeda dossier <file.ceda>            (1-page 8-engine Executive Hardware Dossier brief)");
+    printOut("  capeda diag-script <file.ceda>        (Runnable Linux Bash / ESP-IDF C99 factory self-test)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -683,6 +685,19 @@ fn main() {
         };
         defer md.~init();
         printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "diag-script")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda diag-script <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let ds = generateCedaDiagScript(alloc, dsl.asSlice()) catch { printOut("Error: diag-script failed"); return; };
+        defer ds.~init();
+        printOut(ds.script_code.asSlice());
         return;
     }
     if (std.mem.eql(u8, cmd, "dossier")) {

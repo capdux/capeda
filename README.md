@@ -109,10 +109,13 @@
 # Synthesize 1-page 8-engine Executive Hardware Dossier (<15ms GO/HOLD decision brief)
 ./bin/capeda dossier oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (30 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Generate runnable RK3576 Linux Bash or ESP-IDF C99 I2C on-device factory bring-up self-test scripts
+./bin/capeda diag-script oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (31 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (100 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 30-tool MCP E2E & 45-suite tests
+# Unified 4-gate check (102 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 31-tool MCP E2E & 46-suite tests
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

@@ -1,7 +1,7 @@
 // src/mcp/server.cp
 // Native Model Context Protocol (MCP / JSON-RPC 2.0) Headless Hardware Design Server.
 // Exposes CapEDA's real deterministic hardware synthesis, KiCad 11 ERC/DRC, 45-deg router,
-// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 30 callable MCP tools
+// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 31 callable MCP tools
 // for CapClaw and external AI coding agents over stdio (`capeda mcp`) or HTTP.
 // 100% Strict-RAII compliant (zero raw manual heap allocations).
 
@@ -12,6 +12,7 @@ import { validateBlockComposition } from "../dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "../dsl/synthesizer.cp";
 import { generateTriFirmwareFromCeda } from "../dsl/firmwareSync.cp";
 import { auditCedaSystemHarness } from "../dsl/systemHarness.cp";
+import { generateCedaDiagScript } from "../dsl/bringupScript.cp";
 import { runErcCheck, runDrcCheck } from "../kicad/runner.cp";
 import { routeDesignManhattan } from "../kicad/router.cp";
 import { readFileOwned } from "../kicad/partStore.cp";
@@ -211,7 +212,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_reflow_profile\",\"description\":\"Generate SMT stencil thickness, 60% EPAD aperture, J-STD-020E SAC305 lead-free reflow oven curve, MEMS no-wash redline & FPY yield card from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_weight_logistics\",\"description\":\"Compute physical FR-4 + CNC aluminum enclosure mass, retail ESD box gross weight, 20-unit export carton weight & domestic/global Group-Buy freight from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_battery_life\",\"description\":\"Estimate continuous/mixed battery runtime, deep-sleep standby days, 0-80% fast charge minutes & 24/7 annual electricity cost from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_executive_dossier\",\"description\":\"Orchestrate 8 CapEDA engines in <15ms to emit a unified 1-page Executive Hardware Dossier (Thermal, PDN, MTBF, BOM/Panel, Reflow FPY, Mass/Shipping & Compliance) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_executive_dossier\",\"description\":\"Orchestrate 8 CapEDA engines in <15ms to emit a unified 1-page Executive Hardware Dossier (Thermal, PDN, MTBF, BOM/Panel, Reflow FPY, Mass/Shipping & Compliance) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_diag_script\",\"description\":\"Generate runnable board-exact on-device factory bring-up self-test scripts (Linux ARM64 bash i2cdetect/lspci or ESP-IDF C99 I2C probe) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -724,6 +726,18 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             let js = dos.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_diag_script")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let ds = generateCedaDiagScript(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"diag_script_failed\"}", true);
+            };
+            defer ds.~init();
+            return wrapToolTextResult(alloc, id_tok, ds.script_code.asSlice(), false);
         }
 
         * = contains(tname, "eda_");

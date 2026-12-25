@@ -1,6 +1,6 @@
 # CapEDA Native MCP Integration Guide (CapClaw / Claude Code / AI Agents)
 
-CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **30 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, OSHWA/RoHS/UN38.3 compliance packs, PDN DC IR-drop audits, SMT stencil/SAC305 reflow process cards, physical mass & global logistics quotes, battery/24x7 cost models, an 8-engine 1-page Executive Hardware Dossier, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
+CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **31 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, OSHWA/RoHS/UN38.3 compliance packs, PDN DC IR-drop audits, SMT stencil/SAC305 reflow process cards, physical mass & global logistics quotes, battery/24x7 cost models, an 8-engine 1-page Executive Hardware Dossier, automated Linux Bash / ESP-IDF C99 factory bring-up self-test scripts, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
 
 ---
 
@@ -19,7 +19,7 @@ Add CapEDA to **CapClaw**, **Claude Code**, **Cursor**, or **Antigravity**:
 }
 ```
 
-Verify all 21 tools live over stdio:
+Verify all 31 tools live over stdio:
 
 ```bash
 python3 scripts/mcp_e2e_smoke.py
@@ -27,11 +27,11 @@ python3 scripts/mcp_e2e_smoke.py
 
 ---
 
-## 2. Complete 30-Tool Production Hardware Catalog
+## 2. Complete 31-Tool Production Hardware Catalog
 
 | # | Tool Name | Purpose | Typical Latency |
 |---:|---|---|---:|
-| 1 | `eda_list_blocks` | List verified `@eda/*` hardware blocks (13 official CERN-OHL-W-2.0 blocks) & flagship specs | `< 1 ms` |
+| 1 | `eda_list_blocks` | List verified `@eda/*` hardware blocks (15 official CERN-OHL-W-2.0 blocks) & flagship specs | `< 1 ms` |
 | 2 | `eda_synthesize_ceda` | Convert natural-language CN/EN prompt into verified zero-hallucination `.ceda` Code-as-Circuit | `< 2 ms` |
 | 3 | `eda_check_block_deps` | Pre-flight validate `@eda/*` composition (power rails, 4L stackup, MCU host conflicts) | `< 1 ms` |
 | 4 | `eda_validate_dsl` | Parse `.ceda`, run ERC/DRC & 45-degree multilayer wavefront routing + meander tuning | `~10–40 ms` |
@@ -61,6 +61,7 @@ python3 scripts/mcp_e2e_smoke.py
 | 28 | `eda_weight_logistics` | Compute FR-4 + CNC aluminum mass, ESD box gross weight, 20-pc carton & global freight | `< 4 ms` |
 | 29 | `eda_battery_life` | Estimate active/mixed battery runtime, sleep days, fast charge & 24/7 annual power cost | `< 5 ms` |
 | 30 | `eda_executive_dossier` | Orchestrate 8 engines in ~10ms into a 1-page GO/HOLD Executive Hardware Dossier brief | `~10 ms` |
+| 31 | `eda_diag_script` | Generate runnable RK3576 Linux Bash or ESP-IDF C99 I2C on-device bring-up self-test scripts | `< 3 ms` |
 
 ---
 
