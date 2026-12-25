@@ -20,6 +20,7 @@ import { auditCedaEmc } from "./kicad/emcAudit.cp";
 import { renderKicadPcbToSvg } from "./kicad/svgExport.cp";
 import { analyzeCedaReliability } from "./kicad/reliability.cp";
 import { auditCedaPdn } from "./kicad/pdnAudit.cp";
+import { analyzeCedaBatteryLife } from "./kicad/batteryLife.cp";
 import { writeFileSync } from "cap:fs";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
@@ -34,6 +35,7 @@ import { generateCedaTestFixture } from "./mfg/testFixture.cp";
 import { generateCedaCompliance } from "./mfg/compliance.cp";
 import { analyzeCedaReflow } from "./mfg/reflowProfile.cp";
 import { computeCedaLogistics } from "./mfg/logistics.cp";
+import { generateCedaExecutiveDossier } from "./mfg/dossier.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -80,7 +82,7 @@ fn readProcCmdline(alloc: std.mem.Allocator): OwnedBytes {
     return out;
 }
 
-pub const CAPEDA_VERSION: string = "1.1.0";
+pub const CAPEDA_VERSION: string = "1.2.0";
 pub const CAPEDA_DOMAIN: string = "eda.capdux.app";
 
 /// Open-source / private hardware licensing presets (OSHWA & CapEDA dual-track policy).
@@ -229,6 +231,8 @@ fn printUsage() {
     printOut("  capeda pdn <file.ceda>                (PDN DC IR-Drop <=3%, IPC-2152 copper dT & sequencing)");
     printOut("  capeda reflow <file.ceda>             (SMT stencil aperture, SAC305 reflow & MEMS no-wash guard)");
     printOut("  capeda weight-ship <file.ceda>        (Physical mass, ESD box tare & Group-Buy global shipping)");
+    printOut("  capeda battery <file.ceda>            (Battery runtime, fast charge & 24/7 electricity cost)");
+    printOut("  capeda dossier <file.ceda>            (1-page 8-engine Executive Hardware Dossier brief)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -677,6 +681,36 @@ fn main() {
             printOut("Error: failed to format block check report");
             return;
         };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "dossier")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda dossier <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let d = generateCedaExecutiveDossier(alloc, dsl.asSlice()) catch { printOut("Error: dossier failed"); return; };
+        defer d.~init();
+        let md = d.toMarkdown(alloc) catch { printOut("Error: failed to format dossier"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "battery")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda battery <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let b = analyzeCedaBatteryLife(alloc, dsl.asSlice()) catch { printOut("Error: battery analysis failed"); return; };
+        defer b.~init();
+        let md = b.toMarkdown(alloc) catch { printOut("Error: failed to format battery report"); return; };
         defer md.~init();
         printOut(md.asSlice());
         return;

@@ -1,7 +1,7 @@
 // src/mcp/server.cp
 // Native Model Context Protocol (MCP / JSON-RPC 2.0) Headless Hardware Design Server.
 // Exposes CapEDA's real deterministic hardware synthesis, KiCad 11 ERC/DRC, 45-deg router,
-// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 28 callable MCP tools
+// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 30 callable MCP tools
 // for CapClaw and external AI coding agents over stdio (`capeda mcp`) or HTTP.
 // 100% Strict-RAII compliant (zero raw manual heap allocations).
 
@@ -24,6 +24,7 @@ import { auditCedaEmc } from "../kicad/emcAudit.cp";
 import { renderKicadPcbToSvg } from "../kicad/svgExport.cp";
 import { analyzeCedaReliability } from "../kicad/reliability.cp";
 import { auditCedaPdn } from "../kicad/pdnAudit.cp";
+import { analyzeCedaBatteryLife } from "../kicad/batteryLife.cp";
 import { writeFileSync } from "cap:fs";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
@@ -37,6 +38,7 @@ import { generateCedaTestFixture } from "../mfg/testFixture.cp";
 import { generateCedaCompliance } from "../mfg/compliance.cp";
 import { analyzeCedaReflow } from "../mfg/reflowProfile.cp";
 import { computeCedaLogistics } from "../mfg/logistics.cp";
+import { generateCedaExecutiveDossier } from "../mfg/dossier.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
@@ -44,7 +46,7 @@ pub err McpError {
 }
 
 pub const MCP_PROTOCOL_VERSION: []const u8 = "2024-11-05";
-pub const MCP_SERVER_VERSION: []const u8 = "1.1.0";
+pub const MCP_SERVER_VERSION: []const u8 = "1.2.0";
 
 fn contains(hay: []const u8, needle: []const u8): bool {
     return std.mem.indexOf(u8, hay, needle) != null;
@@ -207,7 +209,9 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_compliance_pack\",\"description\":\"Generate OSHWA open-source hardware license manifest, RoHS/REACH lead-free, UN38.3 battery shipping & FCC/CE/SRRC modular RF reuse pack from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_audit_pdn\",\"description\":\"Audit Power Distribution Network (PDN) 1oz copper DC IR-drop (<=3%), IPC-2152 trace temperature rise (<=10C), bulk/HF decoupling & cascaded power sequencing from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_reflow_profile\",\"description\":\"Generate SMT stencil thickness, 60% EPAD aperture, J-STD-020E SAC305 lead-free reflow oven curve, MEMS no-wash redline & FPY yield card from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_weight_logistics\",\"description\":\"Compute physical FR-4 + CNC aluminum enclosure mass, retail ESD box gross weight, 20-unit export carton weight & domestic/global Group-Buy freight from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_weight_logistics\",\"description\":\"Compute physical FR-4 + CNC aluminum enclosure mass, retail ESD box gross weight, 20-unit export carton weight & domestic/global Group-Buy freight from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_battery_life\",\"description\":\"Estimate continuous/mixed battery runtime, deep-sleep standby days, 0-80% fast charge minutes & 24/7 annual electricity cost from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_executive_dossier\",\"description\":\"Orchestrate 8 CapEDA engines in <15ms to emit a unified 1-page Executive Hardware Dossier (Thermal, PDN, MTBF, BOM/Panel, Reflow FPY, Mass/Shipping & Compliance) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -690,6 +694,34 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer lg.~init();
             let js = lg.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_battery_life")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let b = analyzeCedaBatteryLife(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"battery_failed\"}", true);
+            };
+            defer b.~init();
+            let js = b.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_executive_dossier")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let dos = generateCedaExecutiveDossier(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"dossier_failed\"}", true);
+            };
+            defer dos.~init();
+            let js = dos.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }

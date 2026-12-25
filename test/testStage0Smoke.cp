@@ -26,7 +26,7 @@ fn eqStr(a: string, b: string): bool {
 
 fn main() {
     test("1. CapEDA metadata & OSHWA hardware license presets", () => {
-        expect_eq(eqStr(CAPEDA_VERSION, "1.1.0"), true);
+        expect_eq(eqStr(CAPEDA_VERSION, "1.2.0"), true);
         expect_eq(eqStr(CAPEDA_DOMAIN, "eda.capdux.app"), true);
         expect_eq(eqStr(hardwareLicenseId(HardwareLicense.CernOhlP), "CERN-OHL-P-2.0"), true);
         expect_eq(eqStr(hardwareLicenseId(HardwareLicense.CernOhlW), "CERN-OHL-W-2.0"), true);

@@ -103,10 +103,16 @@
 # Estimate physical PCBA + CNC aluminum enclosure mass, ESD box tare & global Group-Buy shipping
 ./bin/capeda weight-ship oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (28 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Estimate battery runtime, 0-80% fast charge & annual 24/7 electricity cost
+./bin/capeda battery oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Synthesize 1-page 8-engine Executive Hardware Dossier (<15ms GO/HOLD decision brief)
+./bin/capeda dossier oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (30 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 28-tool MCP E2E & 43-suite tests (0 leaks)
+# Unified 4-gate check (100 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 30-tool MCP E2E & 45-suite tests
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

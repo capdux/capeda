@@ -1,6 +1,6 @@
 # CapEDA Native MCP Integration Guide (CapClaw / Claude Code / AI Agents)
 
-CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **28 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, OSHWA/RoHS/UN38.3 compliance packs, PDN DC IR-drop audits, SMT stencil/SAC305 reflow process cards, physical mass & global logistics quotes, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
+CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **30 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, OSHWA/RoHS/UN38.3 compliance packs, PDN DC IR-drop audits, SMT stencil/SAC305 reflow process cards, physical mass & global logistics quotes, battery/24x7 cost models, an 8-engine 1-page Executive Hardware Dossier, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
 
 ---
 
@@ -27,7 +27,7 @@ python3 scripts/mcp_e2e_smoke.py
 
 ---
 
-## 2. Complete 28-Tool Production Hardware Catalog
+## 2. Complete 30-Tool Production Hardware Catalog
 
 | # | Tool Name | Purpose | Typical Latency |
 |---:|---|---|---:|
@@ -59,6 +59,8 @@ python3 scripts/mcp_e2e_smoke.py
 | 26 | `eda_audit_pdn` | Audit PDN 1oz copper DC IR-drop (<=3%), IPC-2152 copper ΔT (<=10°C) & power sequencing | `< 5 ms` |
 | 27 | `eda_reflow_profile` | Generate SMT stencil thickness, 60% EPAD aperture, SAC305 reflow curve & MEMS no-wash card | `< 3 ms` |
 | 28 | `eda_weight_logistics` | Compute FR-4 + CNC aluminum mass, ESD box gross weight, 20-pc carton & global freight | `< 4 ms` |
+| 29 | `eda_battery_life` | Estimate active/mixed battery runtime, sleep days, fast charge & 24/7 annual power cost | `< 5 ms` |
+| 30 | `eda_executive_dossier` | Orchestrate 8 engines in ~10ms into a 1-page GO/HOLD Executive Hardware Dossier brief | `~10 ms` |
 
 ---
 
