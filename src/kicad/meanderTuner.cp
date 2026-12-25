@@ -145,119 +145,129 @@ fn tryInsertMeanderOnSeg(
     // Only meander on inner/bottom routing layers (never touch F.Cu component pads)
     if (s.layer_idx == 0 || s.layer_idx == 1) return 0.0;
 
-    const is_horiz = absF64(s.y1 - s.y2) < 1e-4 && absF64(s.x2 - s.x1) >= 2.8;
-    const is_vert = absF64(s.x1 - s.x2) < 1e-4 && absF64(s.y2 - s.y1) >= 2.8;
+    const is_horiz = absF64(s.y1 - s.y2) < 1e-4 && absF64(s.x2 - s.x1) >= 1.65;
+    const is_vert = absF64(s.x1 - s.x2) < 1e-4 && absF64(s.y2 - s.y1) >= 1.65;
     if (!is_horiz && !is_vert) return 0.0;
 
-    const c: f64 = 0.30; // 45-deg chamfer leg (all corners strictly 135 deg!)
-    const half_a: f64 = 0.85; // Arch footprint width = 1.70mm (fits cleanly inside >=2.8mm straight run)
-    const base_delta: f64 = 4.0 * c * 0.41421356; // ~0.497mm from 4x 45-deg chamfers
-
-    const max_v_want = maxF64(0.25, (need_mm - base_delta) * 0.5);
-    const try_vs: [6]f64 = [
-        minF64(max_v_want, 3.60),
-        minF64(max_v_want, 2.60),
-        minF64(max_v_want, 1.80),
-        minF64(max_v_want, 1.20),
-        minF64(max_v_want, 0.70),
-        0.30,
-    ];
+    // Two-tier 135-deg arch profiles: standard (1.70mm wide) first, compact (1.16mm wide) for short PCIe/USB3 runs!
+    const prof_c: [2]f64 = [0.30, 0.22];
+    const prof_a: [2]f64 = [0.85, 0.58];
+    const prof_margin: [2]f64 = [0.40, 0.22];
     const dirs: [2]f64 = [1.0, -1.0];
-    const t_fracs: [3]f64 = [0.50, 0.35, 0.65];
+    const t_fracs: [5]f64 = [0.50, 0.30, 0.70, 0.22, 0.78];
 
     const lo_main = if (is_horiz) minF64(s.x1, s.x2) else minF64(s.y1, s.y2);
     const hi_main = if (is_horiz) maxF64(s.x1, s.x2) else maxF64(s.y1, s.y2);
     const fixed_coord = if (is_horiz) s.y1 else s.x1;
 
-    let ti: usize = 0;
-    while (ti < 3) : (ti += 1) {
-        const mc = lo_main + (hi_main - lo_main) * t_fracs[ti];
-        if (mc - half_a < lo_main + 0.45 || mc + half_a > hi_main - 0.45) continue;
+    let pfi: usize = 0;
+    while (pfi < 2) : (pfi += 1) {
+        const c = prof_c[pfi];
+        const half_a = prof_a[pfi];
+        const margin = prof_margin[pfi];
+        if (hi_main - lo_main < 2.0 * (half_a + margin)) continue;
+        const base_delta: f64 = 4.0 * c * 0.41421356;
+        const max_v_want = maxF64(0.25, (need_mm - base_delta) * 0.5);
+        const try_vs: [7]f64 = [
+            minF64(max_v_want, 4.80),
+            minF64(max_v_want, 3.60),
+            minF64(max_v_want, 2.60),
+            minF64(max_v_want, 1.80),
+            minF64(max_v_want, 1.15),
+            minF64(max_v_want, 0.65),
+            0.28,
+        ];
 
-        let di: usize = 0;
-        while (di < 2) : (di += 1) {
-            const dir = dirs[di];
-            let vi: usize = 0;
-            while (vi < 6) : (vi += 1) {
-                const v = try_vs[vi];
-                if (v < 0.25) continue;
-                const delta = base_delta + 2.0 * v;
-                if (delta > need_mm + 0.85 && vi < 5) continue;
+        let ti: usize = 0;
+        while (ti < 5) : (ti += 1) {
+            const mc = lo_main + (hi_main - lo_main) * t_fracs[ti];
+            if (mc - half_a < lo_main + margin || mc + half_a > hi_main - margin) continue;
 
-                // 8 arch vertices (A -> B -> C -> D -> E -> F -> G -> H) in local (u, n) coords
-                const us: [8]f64 = [
-                    mc - half_a,
-                    mc - half_a + c,
-                    mc - half_a + c,
-                    mc - half_a + 2.0 * c,
-                    mc + half_a - 2.0 * c,
-                    mc + half_a - c,
-                    mc + half_a - c,
-                    mc + half_a,
-                ];
-                const ns: [8]f64 = [
-                    fixed_coord,
-                    fixed_coord + dir * c,
-                    fixed_coord + dir * (c + v),
-                    fixed_coord + dir * (2.0 * c + v),
-                    fixed_coord + dir * (2.0 * c + v),
-                    fixed_coord + dir * (c + v),
-                    fixed_coord + dir * c,
-                    fixed_coord,
-                ];
+            let di: usize = 0;
+            while (di < 2) : (di += 1) {
+                const dir = dirs[di];
+                let vi: usize = 0;
+                while (vi < 7) : (vi += 1) {
+                    const v = try_vs[vi];
+                    if (v < 0.25) continue;
+                    const delta = base_delta + 2.0 * v;
+                    if (delta > need_mm + 0.85 && vi < 6) continue;
 
-                // Validate all 7 arch segments before mutating `segs`
-                let ok = true;
-                let k: usize = 0;
-                while (k < 7) : (k += 1) {
-                    const ax = if (is_horiz) us[k] else ns[k];
-                    const ay = if (is_horiz) ns[k] else us[k];
-                    const bx = if (is_horiz) us[k + 1] else ns[k + 1];
-                    const by = if (is_horiz) ns[k + 1] else us[k + 1];
-                    if (!isMeanderPartClear(ax, ay, bx, by, s.width_mm, s.layer_idx, s.net_code, seg_idx, vias, segs, design)) {
-                        ok = false;
-                        break;
+                    // 8 arch vertices (A -> B -> C -> D -> E -> F -> G -> H) in local (u, n) coords
+                    const us: [8]f64 = [
+                        mc - half_a,
+                        mc - half_a + c,
+                        mc - half_a + c,
+                        mc - half_a + 2.0 * c,
+                        mc + half_a - 2.0 * c,
+                        mc + half_a - c,
+                        mc + half_a - c,
+                        mc + half_a,
+                    ];
+                    const ns: [8]f64 = [
+                        fixed_coord,
+                        fixed_coord + dir * c,
+                        fixed_coord + dir * (c + v),
+                        fixed_coord + dir * (2.0 * c + v),
+                        fixed_coord + dir * (2.0 * c + v),
+                        fixed_coord + dir * (c + v),
+                        fixed_coord + dir * c,
+                        fixed_coord,
+                    ];
+
+                    // Validate all 7 arch segments before mutating `segs`
+                    let ok = true;
+                    let k: usize = 0;
+                    while (k < 7) : (k += 1) {
+                        const ax = if (is_horiz) us[k] else ns[k];
+                        const ay = if (is_horiz) ns[k] else us[k];
+                        const bx = if (is_horiz) us[k + 1] else ns[k + 1];
+                        const by = if (is_horiz) ns[k + 1] else us[k + 1];
+                        if (!isMeanderPartClear(ax, ay, bx, by, s.width_mm, s.layer_idx, s.net_code, seg_idx, vias, segs, design)) {
+                            ok = false;
+                            break;
+                        }
                     }
-                }
-                if (!ok) continue;
+                    if (!ok) continue;
 
-                // Atomic commit: shorten original segment to [lo_main, mc - half_a], append 7 arch segs + right tail [mc + half_a, hi_main]
-                if (orig := segs.atMut(seg_idx)) {
-                    if (is_horiz) {
-                        orig.x1 = lo_main;
-                        orig.y1 = fixed_coord;
-                        orig.x2 = mc - half_a;
-                        orig.y2 = fixed_coord;
-                    } else {
-                        orig.x1 = fixed_coord;
-                        orig.y1 = lo_main;
-                        orig.x2 = fixed_coord;
-                        orig.y2 = mc - half_a;
+                    // Atomic commit: shorten original segment to [lo_main, mc - half_a], append 7 arch segs + right tail [mc + half_a, hi_main]
+                    if (orig := segs.atMut(seg_idx)) {
+                        if (is_horiz) {
+                            orig.x1 = lo_main;
+                            orig.y1 = fixed_coord;
+                            orig.x2 = mc - half_a;
+                            orig.y2 = fixed_coord;
+                        } else {
+                            orig.x1 = fixed_coord;
+                            orig.y1 = lo_main;
+                            orig.x2 = fixed_coord;
+                            orig.y2 = mc - half_a;
+                        }
                     }
-                }
 
-                let k2: usize = 0;
-                while (k2 < 7) : (k2 += 1) {
-                    const ax = if (is_horiz) us[k2] else ns[k2];
-                    const ay = if (is_horiz) ns[k2] else us[k2];
-                    const bx = if (is_horiz) us[k2 + 1] else ns[k2 + 1];
-                    const by = if (is_horiz) ns[k2 + 1] else us[k2 + 1];
+                    let k2: usize = 0;
+                    while (k2 < 7) : (k2 += 1) {
+                        const ax = if (is_horiz) us[k2] else ns[k2];
+                        const ay = if (is_horiz) ns[k2] else us[k2];
+                        const bx = if (is_horiz) us[k2 + 1] else ns[k2 + 1];
+                        const by = if (is_horiz) ns[k2 + 1] else us[k2 + 1];
+                        segs.push(RouteSegment{
+                            x1: ax, y1: ay, x2: bx, y2: by,
+                            width_mm: s.width_mm, net_code: s.net_code, layer_idx: s.layer_idx,
+                        }) catch return RouterError.OutOfMemory;
+                    }
+
+                    const tx1 = if (is_horiz) mc + half_a else fixed_coord;
+                    const ty1 = if (is_horiz) fixed_coord else mc + half_a;
+                    const tx2 = if (is_horiz) hi_main else fixed_coord;
+                    const ty2 = if (is_horiz) fixed_coord else hi_main;
                     segs.push(RouteSegment{
-                        x1: ax, y1: ay, x2: bx, y2: by,
+                        x1: tx1, y1: ty1, x2: tx2, y2: ty2,
                         width_mm: s.width_mm, net_code: s.net_code, layer_idx: s.layer_idx,
                     }) catch return RouterError.OutOfMemory;
+
+                    return delta;
                 }
-
-                const tx1 = if (is_horiz) mc + half_a else fixed_coord;
-                const ty1 = if (is_horiz) fixed_coord else mc + half_a;
-                const tx2 = if (is_horiz) hi_main else fixed_coord;
-                const ty2 = if (is_horiz) fixed_coord else hi_main;
-                segs.push(RouteSegment{
-                    x1: tx1, y1: ty1, x2: tx2, y2: ty2,
-                    width_mm: s.width_mm, net_code: s.net_code, layer_idx: s.layer_idx,
-                }) catch return RouterError.OutOfMemory;
-
-                return delta;
             }
         }
     }
@@ -301,11 +311,11 @@ pub fn tuneDiffPairMeanders(
         const short_code = if (lp < ln) pos_ne.net_code else neg_code;
         let remaining = skew - tol * 0.45; // Tune comfortably inside spec margin!
         let rounds: u32 = 0;
-        while (remaining > 0.65 && rounds < 8) : (rounds += 1) {
+        while (remaining > 0.55 && rounds < 12) : (rounds += 1) {
             let best_added: f64 = 0.0;
             const snap_len = segs.length();
             let si: usize = 0;
-            while (si < snap_len && remaining > 0.65) : (si += 1) {
+            while (si < snap_len && remaining > 0.55) : (si += 1) {
                 const seg = segs.get(si) ?? continue;
                 if (seg.net_code != short_code) continue;
                 const added = tryInsertMeanderOnSeg(segs, vias, design, si, remaining)?;

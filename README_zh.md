@@ -34,10 +34,13 @@
 # 输出 0-100 AI 硬件 DFM 放行评分与精确补长/自愈修复建议
 ./bin/capeda review temp/caphost-s76/carrier/board.kicad_pcb temp/caphost-s76/carrier/real_erc.json temp/caphost-s76/carrier/real_drc.json
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（直连 CapClaw / Claude Code 等 AI 智能体）
+# 语义级硬件 ECO 变更对比（BOM 增删改/成本差、网表、固件 GPIO 影响与板框变更）
+./bin/capeda diff base.ceda head.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（6 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 18 套件并行回归（0 字节泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 19 套件并行回归（0 字节泄漏）
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

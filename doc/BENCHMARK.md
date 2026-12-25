@@ -35,8 +35,8 @@ All three flagship production boards pass **real headless KiCad 11.0.0** (`kicad
 
 All measurements recorded on Linux x86_64 via `cap test -m --jobs 4` with `DebugAllocator` leak detection enabled:
 
-- **Test Suites**: **18 / 18 PASSED** (Stage 0–7, P0 Real KiCad 11, P1 Real JLCPCB, P2 Real OS Pool, P3 Cloud Integrations, Voice Puck S31, CapHost S76, CapChat Bridge v1, High-Speed SI Auditor & Turnkey Packager, AI Hardware DFM Advisor & 45° Meander Tuner, Native MCP JSON-RPC 2.0 Server)
-- **Memory Safety**: **0 bytes leaked** across all 18 suites
+- **Test Suites**: **19 / 19 PASSED** (Stage 0–7, P0–P3, Voice Puck S31, CapHost S76, CapChat Bridge v1, High-Speed SI Auditor & Packager, AI DFM Advisor & 45° Meander Tuner, Native MCP JSON-RPC 2.0 Server, Semantic Hardware ECO Diff)
+- **Memory Safety**: **0 bytes leaked** across all 19 suites
 - **Strict-RAII Static Gate**: **100% PASS** (`raw_alloc: 0`, `zig_unmanaged: 0`, `var: 0`, `anyopaque: 0`)
 - **Modularity Discipline**: **100% of `.cp` source files ≤ 1,500 lines**
 - **Open-Core Hygiene Gate (`scripts/export_oss.py`)**: **0 leaks, 0 forbidden paths, 0 internal runtime terms**

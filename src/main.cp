@@ -13,6 +13,7 @@ import { readFileOwned } from "./kicad/partStore.cp";
 import { resolveHeadlessKicadCli } from "./kicad/realKicad.cp";
 import { auditKicadPcbSi } from "./kicad/siAudit.cp";
 import { generateHardwareReviewPacket } from "./kicad/aiAdvisor.cp";
+import { diffCedaSources } from "./kicad/boardDiff.cp";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
 
@@ -183,6 +184,7 @@ fn printUsage() {
     printOut("  capeda build <file.ceda> <out_dir>");
     printOut("  capeda audit <board.kicad_pcb>");
     printOut("  capeda review <board.kicad_pcb> [real_erc.json] [real_drc.json]");
+    printOut("  capeda diff <base.ceda> <head.ceda>");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
 
@@ -319,6 +321,36 @@ fn main() {
         defer pkt.~init();
         let md = pkt.toMarkdown(alloc, pcb_path) catch {
             printOut("Error: failed to format review report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "diff")) {
+        const base_p = it.next() ?? "";
+        const head_p = it.next() ?? "";
+        if (base_p.len == 0 || head_p.len == 0) {
+            printOut("Error: capeda diff <base.ceda> <head.ceda>");
+            return;
+        }
+        let base_b = readFileOwned(alloc, base_p) catch {
+            printOut("Error: failed to read base .ceda file");
+            return;
+        };
+        defer base_b.~init();
+        let head_b = readFileOwned(alloc, head_p) catch {
+            printOut("Error: failed to read head .ceda file");
+            return;
+        };
+        defer head_b.~init();
+        let eco = diffCedaSources(alloc, base_b.asSlice(), head_b.asSlice()) catch {
+            printOut("Error: failed to diff .ceda files");
+            return;
+        };
+        defer eco.~init();
+        let md = eco.toMarkdown(alloc, base_p, head_p) catch {
+            printOut("Error: failed to format ECO diff");
             return;
         };
         defer md.~init();

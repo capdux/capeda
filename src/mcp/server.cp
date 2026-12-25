@@ -13,6 +13,7 @@ import { routeDesignManhattan } from "../kicad/router.cp";
 import { readFileOwned } from "../kicad/partStore.cp";
 import { auditKicadPcbSi } from "../kicad/siAudit.cp";
 import { generateHardwareReviewPacket } from "../kicad/aiAdvisor.cp";
+import { diffCedaSources } from "../kicad/boardDiff.cp";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 
 pub err McpError {
@@ -160,7 +161,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_validate_dsl\",\"description\":\"Parse .ceda Code-as-Circuit DSL, run ERC/DRC & 45-deg multilayer routing + meander tuning\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_build_turnkey\",\"description\":\"Compile .ceda DSL into full JLCPCB turnkey package (KiCad 11 ERC/DRC, Gerbers, BOM/CPL, board_pins.h, SI Audit, SHA-256 Manifest)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}},\"out_dir\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\",\"out_dir\"]}}}}," ++
             "{{\"name\":\"eda_audit_si\",\"description\":\"Run FR-4 High-Speed Differential Pair Skew (mm/ps) & IPC-2152 power-width audit on a KiCad 8/9/11 .kicad_pcb file\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\"]}}}}," ++
-            "{{\"name\":\"eda_review_dfm\",\"description\":\"Compute 0-100 DFM Readiness Score & actionable self-healing fix plan from KiCad 11 PCB + ERC/DRC JSONs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"erc_path\":{{\"type\":\"string\"}},\"drc_path\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\"]}}}}" ++
+            "{{\"name\":\"eda_review_dfm\",\"description\":\"Compute 0-100 DFM Readiness Score & actionable self-healing fix plan from KiCad 11 PCB + ERC/DRC JSONs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"erc_path\":{{\"type\":\"string\"}},\"drc_path\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\"]}}}}," ++
+            "{{\"name\":\"eda_diff_eco\",\"description\":\"Compute semantic Hardware ECO Diff (BOM/LCSC/cost, netlist, firmware GPIO pinout & board outline changes) between two .ceda designs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"base_dsl\":{{\"type\":\"string\"}},\"head_dsl\":{{\"type\":\"string\"}}}},\"required\":[\"base_dsl\",\"head_dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -296,6 +298,27 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer pkt.~init();
             let js = pkt.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_diff_eco")) {
+            let b_opt = extractJsonString(alloc, req_line, "base_dsl");
+            let h_opt = extractJsonString(alloc, req_line, "head_dsl");
+            if (b_opt == null || h_opt == null) {
+                if (b_opt != null) { let b0 = b_opt ?? OwnedBytes.init(alloc); b0.~init(); }
+                if (h_opt != null) { let h0 = h_opt ?? OwnedBytes.init(alloc); h0.~init(); }
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing base_dsl or head_dsl\"}", true);
+            }
+            let b = b_opt ?? OwnedBytes.init(alloc);
+            defer b.~init();
+            let h = h_opt ?? OwnedBytes.init(alloc);
+            defer h.~init();
+            let eco = diffCedaSources(alloc, b.asSlice(), h.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"eco_diff_failed\"}", true);
+            };
+            defer eco.~init();
+            let js = eco.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }
