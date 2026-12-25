@@ -1,7 +1,7 @@
 // src/mcp/server.cp
 // Native Model Context Protocol (MCP / JSON-RPC 2.0) Headless Hardware Design Server.
 // Exposes CapEDA's real deterministic hardware synthesis, KiCad 11 ERC/DRC, 45-deg router,
-// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 20 callable MCP tools
+// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 21 callable MCP tools
 // for CapClaw and external AI coding agents over stdio (`capeda mcp`) or HTTP.
 // 100% Strict-RAII compliant (zero raw manual heap allocations).
 
@@ -29,6 +29,7 @@ import { generateCedaBringupPlan } from "../mfg/bringupPlan.cp";
 import { auditCedaSupplyResilience } from "../mfg/altParts.cp";
 import { computeCedaPanelPlan } from "../mfg/panelize.cp";
 import { verifyTurnkeyBundle } from "../mfg/bundleVerify.cp";
+import { generateCedaRfq } from "../mfg/rfqPack.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
@@ -191,7 +192,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_bom_alternates\",\"description\":\"Audit supply-chain resilience and resolve verified pin-to-pin JLCPCB/LCSC secondary AVL alternates for every BOM part\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_panelize_smt\",\"description\":\"Compute optimal JLCPCB SMT array panelization (<=250x250mm, Tab-Route Mouse-Bites vs zero-kerf V-Score, 5mm tooling rails, fiducials & stencil size)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_export_svg\",\"description\":\"Render a zero-dependency vector SVG PCB blueprint (Edge.Cuts, F.Cu/B.Cu/In2.Cu, ENIG pads, drill vias & HUD) from any KiCad 8/9/11 .kicad_pcb\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"out_svg\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\",\"out_svg\"]}}}}," ++
-            "{{\"name\":\"eda_verify_bundle\",\"description\":\"Independently re-hash every artifact in MANUFACTURING_MANIFEST.json via SHA-256 and verify 4-layer Gerbers + ERC=0/DRC=0 before JLCPCB upload\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"bundle_dir\":{{\"type\":\"string\"}}}},\"required\":[\"bundle_dir\"]}}}}" ++
+            "{{\"name\":\"eda_verify_bundle\",\"description\":\"Independently re-hash every artifact in MANUFACTURING_MANIFEST.json via SHA-256 and verify 4-layer Gerbers + ERC=0/DRC=0 before JLCPCB upload\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"bundle_dir\":{{\"type\":\"string\"}}}},\"required\":[\"bundle_dir\"]}}}}," ++
+            "{{\"name\":\"eda_generate_rfq\",\"description\":\"Generate a bilingual CN+EN JLCPCB PCB/SMT + Shenzhen CNC aluminum & PA12 RF-window factory RFQ quotation packet from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -559,6 +561,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             let js = rep.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), !rep.all_valid);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_generate_rfq")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let pkt = generateCedaRfq(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"rfq_failed\"}", true);
+            };
+            defer pkt.~init();
+            let js = pkt.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }
 
         * = contains(tname, "eda_");

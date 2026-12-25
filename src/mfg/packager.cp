@@ -38,6 +38,7 @@ import { auditDesignEmc } from "../kicad/emcAudit.cp";
 import { renderKicadPcbToSvg } from "../kicad/svgExport.cp";
 import { auditDesignBom } from "./bomAudit.cp";
 import { generateBringupPlan } from "./bringupPlan.cp";
+import { generateDesignRfq } from "./rfqPack.cp";
 import { auditDesignSupplyResilience } from "./altParts.cp";
 import { computeSmtPanelPlan } from "./panelize.cp";
 import { compileLinuxDeviceTreeDtsi, compileCpBoardPinsModule } from "../dsl/firmwareSync.cp";
@@ -190,6 +191,10 @@ pub fn packageCedaSourceTurnkey(
     defer pnl_plan.~init();
     let pnl_md = pnl_plan.toMarkdown(alloc) catch return PackagerError.CompileError;
     defer pnl_md.~init();
+    let rfq_pkt = generateDesignRfq(alloc, &design) catch return PackagerError.CompileError;
+    defer rfq_pkt.~init();
+    let rfq_md = rfq_pkt.toMarkdown(alloc) catch return PackagerError.CompileError;
+    defer rfq_md.~init();
     let stk = solveJlcpcbStackup("JLC04161H-7628") catch return PackagerError.CompileError;
     let stk_md = stk.toMarkdown(alloc) catch return PackagerError.CompileError;
     defer stk_md.~init();
@@ -215,6 +220,7 @@ pub fn packageCedaSourceTurnkey(
     let p_boma = joinPath(alloc, out_dir, "BOM_COST_AUDIT.md")?; defer p_boma.~init();
     let p_avl = joinPath(alloc, out_dir, "AVL_ALTERNATES.md")?; defer p_avl.~init();
     let p_pnl = joinPath(alloc, out_dir, "PANELIZATION_SPEC.md")?; defer p_pnl.~init();
+    let p_rfq = joinPath(alloc, out_dir, "FACTORY_RFQ_CN_EN.md")?; defer p_rfq.~init();
     let p_stk = joinPath(alloc, out_dir, "STACKUP_IMPEDANCE.md")?; defer p_stk.~init();
     let p_emc = joinPath(alloc, out_dir, "EMC_PRECOMPLIANCE.md")?; defer p_emc.~init();
     let p_svg = joinPath(alloc, out_dir, "board_preview.svg")?; defer p_svg.~init();
@@ -238,6 +244,7 @@ pub fn packageCedaSourceTurnkey(
     writeFileSync(p_boma.asSlice(), bom_md.asSlice());
     writeFileSync(p_avl.asSlice(), avl_md.asSlice());
     writeFileSync(p_pnl.asSlice(), pnl_md.asSlice());
+    writeFileSync(p_rfq.asSlice(), rfq_md.asSlice());
     writeFileSync(p_stk.asSlice(), stk_md.asSlice());
 
     let erc_errs: u32 = 0;
@@ -319,6 +326,7 @@ pub fn packageCedaSourceTurnkey(
     appendManifestEntry(&man, &first, "BOM_COST_AUDIT.md", bom_md.asSlice())?;
     appendManifestEntry(&man, &first, "AVL_ALTERNATES.md", avl_md.asSlice())?;
     appendManifestEntry(&man, &first, "PANELIZATION_SPEC.md", pnl_md.asSlice())?;
+    appendManifestEntry(&man, &first, "FACTORY_RFQ_CN_EN.md", rfq_md.asSlice())?;
     appendManifestEntry(&man, &first, "STACKUP_IMPEDANCE.md", stk_md.asSlice())?;
     appendManifestEntry(&man, &first, "EMC_PRECOMPLIANCE.md", emc_md.asSlice())?;
     appendManifestEntry(&man, &first, "board_preview.svg", svg_st.svg.asSlice())?;

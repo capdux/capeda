@@ -27,6 +27,7 @@ import { generateCedaBringupPlan } from "./mfg/bringupPlan.cp";
 import { auditCedaSupplyResilience } from "./mfg/altParts.cp";
 import { computeCedaPanelPlan } from "./mfg/panelize.cp";
 import { verifyTurnkeyBundle } from "./mfg/bundleVerify.cp";
+import { generateCedaRfq } from "./mfg/rfqPack.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -213,6 +214,7 @@ fn printUsage() {
     printOut("  capeda panelize <file.ceda> [qty]     (JLCPCB SMT array panelizer: V-Score vs Tab-Route)");
     printOut("  capeda svg <board.pcb> [out.svg]      (Zero-dep pure-CP PCB vector SVG blueprint)");
     printOut("  capeda verify-bundle <out_dir>        (Cryptographic SHA-256 turnkey bundle & Gerber verifier)");
+    printOut("  capeda rfq <file.ceda>                (Bilingual CN+EN PCB/SMT + Aluminum CNC factory RFQ)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -659,6 +661,30 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc) catch {
             printOut("Error: failed to format block check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "rfq")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda rfq <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let pkt = generateCedaRfq(alloc, dsl.asSlice()) catch {
+            printOut("Error: failed to generate bilingual factory RFQ");
+            return;
+        };
+        defer pkt.~init();
+        let md = pkt.toMarkdown(alloc) catch {
+            printOut("Error: failed to format RFQ markdown");
             return;
         };
         defer md.~init();
