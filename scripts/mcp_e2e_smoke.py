@@ -66,7 +66,7 @@ def main() -> int:
 
         r_list, ms = rpc(proc, 2, "tools/list", {})
         tools = [t["name"] for t in r_list["result"]["tools"]]
-        assert len(tools) == 50, f"Expected 50 MCP tools, got {len(tools)}: {tools}"
+        assert len(tools) == 59, f"Expected 59 MCP tools, got {len(tools)}: {tools}"
         print(f"  [OK] tools/list ({ms:.1f} ms) -> {len(tools)} live tools verified")
 
         calls = [
@@ -112,6 +112,13 @@ def main() -> int:
             ("eda_firmware_scaffold", {"dsl": host_dsl}),
             ("eda_repair_guide", {"dsl": host_dsl}),
             ("eda_full_audit_scorecard", {"dsl": host_dsl}),
+            ("eda_system_bom", {"dsl_a": s31_dsl, "dsl_b": mic_dsl}),
+            ("eda_stackup_compare", {"dsl": host_dsl}),
+            ("eda_smt_coverage", {"dsl": host_dsl}),
+            ("eda_rule_check", {"dsl": host_dsl}),
+            ("eda_learn_human_fix", {"before_dsl": "board \"d\" 68 54 2\nuse @eda/esp32-s3-core at 34 14\n", "after_dsl": "board \"d\" 68 54 4\nuse @eda/esp32-s3-core at 34 14\nuse @eda/typec-lipo-charger at 34 49\ngpio PIN_LED 2 STATUS_LED\n", "note": "e2e smoke"}),
+            ("eda_auto_fix_ceda", {"dsl": "board \"d\" 68 54 2\nuse @eda/esp32-s3-core at 34 14\n"}),
+            ("eda_pitfall_guide", {"domain": ""}),
             ("eda_diff_eco", {"base_dsl": s31_dsl, "head_dsl": host_dsl}),
         ]
 
@@ -133,10 +140,13 @@ def main() -> int:
                         "out_svg": "temp/mcp_e2e_caphost.svg",
                     },
                 ),
+                ("eda_pcb_rule_audit", {"pcb_path": "temp/caphost-s76/carrier/board.kicad_pcb"}),
             ])
 
         if (ROOT / "temp/verify-bundle-cli/MANUFACTURING_MANIFEST.json").exists():
             calls.append(("eda_verify_bundle", {"bundle_dir": "temp/verify-bundle-cli"}))
+        if (ROOT / "temp/test-jlc-preflight-m1/MANUFACTURING_MANIFEST.json").exists():
+            calls.append(("eda_jlc_preflight", {"bundle_dir": "temp/test-jlc-preflight-m1"}))
         if (ROOT / "temp/capsense-p1-e2e/gerbers/board-F_Cu.gtl").exists():
             calls.append(("eda_gerber_audit", {"gerber_dir": "temp/capsense-p1-e2e/gerbers"}))
 
@@ -150,7 +160,7 @@ def main() -> int:
             assert len(txt) > 10, f"Tool {name} returned empty payload"
             print(f"  [OK] {name:<24} ({cms:5.1f} ms) -> {len(txt)} bytes")
 
-        print(f"\n[MCP E2E PASS] {len(calls)} live JSON-RPC 2.0 tool calls succeeded over stdio (catalog=50 tools).")
+        print(f"\n[MCP E2E PASS] {len(calls)} live JSON-RPC 2.0 tool calls succeeded over stdio (catalog=59 tools).")
         return 0
     finally:
         proc.stdin.close()

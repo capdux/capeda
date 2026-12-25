@@ -1,6 +1,6 @@
 # CapEDA (`eda.capdux.app`)
 
-[中文文档](README_zh.md) | [Performance Benchmark](doc/BENCHMARK.md) | [Voice Puck S31](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [CapHost S76](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md) | [CapSense P1](oss/examples/capsense-p1/CAPSENSE_P1_SPEC.md) | [CapDrive M1](oss/examples/capdrive-m1/CAPDRIVE_M1_SPEC.md)
+[中文文档](README_zh.md) | [Performance Benchmark](doc/BENCHMARK.md) | [36 PCB Rules & Self-Evolution](doc/PCB_RULES_AND_EVOLUTION.md) | [Voice Puck S31](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [CapHost S76](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md) | [CapSense P1](oss/examples/capsense-p1/CAPSENSE_P1_SPEC.md) | [CapDrive M1](oss/examples/capdrive-m1/CAPDRIVE_M1_SPEC.md)
 
 **AI-Native Headless Electronic Design Automation (EDA) + Pure-Rust 3D Enclosure + Paid Expert Review + Verified Group Buy Platform**, built in pure **CP** on **Capdux Container** (`Dux` runtime), powered by headless **KiCad 11** (isolated OS worker pool) and ultra-lightweight pure-Rust **Sculta** 3D/STEP engine.
 
@@ -171,13 +171,27 @@
 # Orchestrate all 12 physics/mfg/finance engines into a unified 0-1000 Hardware Readiness Index (HRI)
 ./bin/capeda scorecard oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (50 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Multi-board System BOM Roll-Up & Unified LCSC Purchase Order (deduplicates shared feeder fees)
+./bin/capeda system-bom oss/examples/voice-puck-s31/voice_puck_main.ceda oss/examples/voice-puck-s31/voice_puck_mic.ceda
+
+# JLCPCB 1-Click Upload 6-Gate Factory EQ Pre-Flight Validator & Stackup/SMT Coverage Audit
+./bin/capeda jlc-preflight temp/test-jlc-preflight-m1
+./bin/capeda stackup-compare oss/examples/caphost-s76/caphost_s76_carrier.ceda
+./bin/capeda smt-coverage oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 36 Codified Industrial PCB Golden Rules + Human-in-the-Loop Self-Evolution Engine (see doc/PCB_RULES_AND_EVOLUTION.md)
+./bin/capeda rules-list
+./bin/capeda rule-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
+./bin/capeda learn-fix before.ceda fixed_by_expert.ceda
+./bin/capeda auto-fix flawed_draft.ceda healed_ready.ceda
+./bin/capeda pitfall-guide
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (59 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (142 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 50-tool MCP E2E & 66-suite tests
+# Unified 4-gate check (160 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 59-tool MCP E2E
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
-/root/.cap/bin/cap test -m --jobs 4
 ```
 
 ## License (Open-Core)

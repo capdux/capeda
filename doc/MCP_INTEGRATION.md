@@ -1,6 +1,6 @@
 # CapEDA Native MCP Integration Guide (CapClaw / Claude Code / AI Agents)
 
-CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **50 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, OSHWA/RoHS/UN38.3 compliance packs, PDN DC IR-drop audits, SMT stencil/SAC305 reflow process cards, physical mass & global logistics quotes, battery/24x7 cost models, an 8-engine 1-page Executive Hardware Dossier, automated Linux Bash / ESP-IDF C99 factory bring-up self-test scripts, offline Interactive HTML BOM (`ibom.html`), SPICE 3f5 analog physics verification, PCB silkscreen/fiducial checks, independent RS-274X Gerber/Excellon CAM audits, publication-grade hardware datasheets, 2D PCB thermal heatmaps, mating wire-harness BOMs, GitHub Actions/CapGit hardware CI/CD pipelines, BOM cost-down optimization playbooks, RF link budgets, CNC laser-engraving labels, mechanical CNC/MJF/SLA BOMs, IPC-2221B ESD/creepage audits, bilingual Shenzhen factory RFQs, publication-ready release notes, 4-state firmware power modes, 5-layer turnkey kit unit economics & Group-Buy P&L, ready-to-compile Linux/ESP-IDF firmware scaffolds, Right-to-Repair manuals, and a unified 12-engine 0–1000 Hardware Readiness Index (`HRI DIAMOND`) without hallucinating pinouts or footprints.
+CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **59 real, deterministic hardware engineering tools**—including a **36-Rule Codified Industrial PCB Engine**, **Human-Fix Diff Learner**, **1ms Deterministic Auto-Healer**, **Dynamic AI Pitfall Prompt Compiler**, **Multi-Board System BOM Roll-Up**, and **JLCPCB 6-Gate Factory EQ Pre-Flight Validator**—allowing any AI coding agent to go from a natural-language idea to first-pass manufacturable KiCad 11 Gerbers, BOM/CPL, Linux/ESP-IDF firmware & Sculta 3D enclosures without hallucinating pinouts or repeating historical mistakes.
 
 ---
 
@@ -19,7 +19,7 @@ Add CapEDA to **CapClaw**, **Claude Code**, **Cursor**, or **Antigravity**:
 }
 ```
 
-Verify all 50 tools live over stdio:
+Verify all 59 tools live over stdio:
 
 ```bash
 python3 scripts/mcp_e2e_smoke.py
@@ -27,7 +27,7 @@ python3 scripts/mcp_e2e_smoke.py
 
 ---
 
-## 2. Complete 50-Tool Production Hardware Catalog
+## 2. Complete 59-Tool Production Hardware Catalog
 
 | # | Tool Name | Purpose | Typical Latency |
 |---:|---|---|---:|
@@ -81,6 +81,15 @@ python3 scripts/mcp_e2e_smoke.py
 | 48 | `eda_firmware_scaffold` | Emit ready-to-compile Linux ARM64 (Makefile+main.c) or ESP-IDF (CMake+app_main.c) scaffold | `~3 ms` |
 | 49 | `eda_repair_guide` | Generate Right-to-Repair field-service manual (0-10 score, fault tree & hot-air rework) | `~4 ms` |
 | 50 | `eda_full_audit_scorecard` | Orchestrate 12 hardware verification engines into unified 0-1000 HRI (`DIAMOND`) | `~21 ms` |
+| 51 | `eda_system_bom` | Merge & deduplicate LCSC SKUs across dual-PCB products & emit consolidated PO CSV | `~4 ms` |
+| 52 | `eda_jlc_preflight` | Run 6-gate JLCPCB 1-Click Factory EQ Pre-Flight check on turnkey output folder | `~95 ms` |
+| 53 | `eda_stackup_compare` | Compare 4 JLCPCB PCB stackups (2L/4L 7628/3313/2oz) for SI, PDN, thermal & cost | `~4 ms` |
+| 54 | `eda_smt_coverage` | Audit JLCPCB footprint, 3D STEP model mapping & single-side F.Cu SMT readiness | `~4 ms` |
+| 55 | `eda_rule_check` | Evaluate 36 codified golden industrial PCB rules + learned human-review rules | `~4 ms` |
+| 56 | `eda_learn_human_fix` | Distill reusable pitfall rules from a human expert's `.ceda` fix & promote maturity | `~1 ms` |
+| 57 | `eda_auto_fix_ceda` | Deterministically heal flawed `.ceda` code to 100/100 (0 pinout hallucination) | `~2 ms` |
+| 58 | `eda_pitfall_guide` | Compile Golden-36 + top Human-Learned rules into an AI System Prompt Pitfall Guide | `~1 ms` |
+| 59 | `eda_pcb_rule_audit` | Audit real KiCad `.kicad_pcb` physical copper (IPC-2152, diff skew, GND zone, vias) | `~94 ms` |
 
 ---
 

@@ -1,4 +1,4 @@
-# CapEDA 架构与性能基准测试报告（v1.6.0）
+# CapEDA 架构与性能基准测试报告（v1.7.0）
 
 > **平台域名**：`eda.capdux.app` ｜ **运行时底座**：CP 语言 + Capdux 容器（`Dux` 编排）+ 独立 OS Worker 进程池 + 无头 KiCad 11 + 纯 Rust Sculta 3D 引擎  
 > **1 号标杆作品**：`Voice Puck S31`（Ø76×39 mm CNC 6063 铝管 + PA12 透波顶盖，双 Ø68 mm 4 层圆形板：ESP32-S31-WROOM-3U + 120° 3 麦环 + 无开孔电容触摸 `VOL+/-`）  
@@ -35,8 +35,8 @@
 
 Linux x86_64 下运行 `cap test -m --jobs 4`（启用 `DebugAllocator` 内存泄漏检测）：
 
-- **测试套件**：**66 / 66 全部 PASS**（Stage 0–7、P0–P3、Voice Puck S31、CapHost S76、CapSense P1 三号标杆 [2D 7/7 满分认证 + Sculta 3D]、CapDrive M1 四号标杆 [DRV8833 + TJA1051 5Mbps CAN-FD + AS5600，7/7 满分认证 + Gerber CAM + Sculta 3D]、CapChat Bridge v1、高速 SI 审计与 23 文件一键打包、AI DFM 顾问与 45° 蛇形等长调谐、原生 MCP JSON-RPC 2.0 服务 [50 大实机工具]、语义硬件 ECO 变更引擎、电源树与无风扇铝壳散热审计、嘉立创 4 层可控阻抗堆叠求解器、嘉立创 BOM/LCSC 与 SMT 换料费阶梯审计、PCB-外壳 CNC 公差与干涉校验器、统一 7 维量产硬件认证引擎、`@eda/*` 积木依赖与电压域预检器 [17 积木]、自然语言 → `.ceda` 零幻觉硬件综合引擎 [6 平台]、零冒烟上电 Bring-Up 与 5 台样机工厂 QA 清单引擎、三端软硬同步固件生成器、FCC/CE/SRRC EMC & ESD 预合规审计器、供应链 AVL Pin-to-Pin 二供替代矩阵、嘉立创 SMT 自动拼板良率引擎、零依赖矢量 PCB SVG 蓝图渲染器、发厂包 SHA-256 密码学防篡改校验器、中英双语 PCB/SMT + 铝合金 CNC 工厂发盘询价单引擎、生产级 ICT 弹簧顶针治具与 FCT 产测规划引擎、多板整机 FPC/B2B 逐脚互连审计引擎、Telcordia SR-332 & Arrhenius MTBF 可靠性预测引擎、OSHWA/RoHS/UN38.3/模组化 RF 全球合规包引擎、PDN 直流压降与上电时序审计器、SMT 钢网开孔与 SAC305 回流焊工艺卡片顾问、整机物理重量与全球拼单物流核算器、电池续航与 7×24 年度电费分析器、8 引擎一页纸总览决策书、自动化板级产测自检脚本生成器、零依赖离线交互式 HTML BOM 焊接定位助手、模拟电路物理与 SPICE 3f5 网表审计引擎、PCB 丝印/Pin-1 极性/光学 Mark 点审计器、独立 RS-274X Gerber & Excellon 钻孔 CAM 体检器、出版级开源硬件产品规格书生成器、2D PCB 有限差分热力图与过孔优化器、整机配对线束 BOM 核算器、GitHub Actions & CapGit 硬件 CI/CD 生成器、BOM 与 SMT 换料费降本优化器、RF 链路预算与室内 Wi-Fi 6 / BLE 覆盖距离测算器、CNC 激光镭雕标牌与序列号生成器、CNC/MJF/SLA 机械结构 BOM 核算器、IPC-2221B 爬电间隙与 ESD 保护管距离审计器、硬件版本发布说明生成器、四状态固件功耗与锂电容量建模器、五层整机拼单财务与盈亏平衡引擎、可编译 Linux/ESP-IDF 固件脚手架生成器、Right-to-Repair 现场维修手册生成器、12 引擎统一 0–1000 硬件量产就绪总评分器 [HRI DIAMOND]）
-- **内存安全**：全仓 66 套件 **0 字节内存泄漏**（142 / 142 `.cp` 模块 Strict-RAII 零违规）
+- **测试套件**：**73 套零泄漏测试**（新增 36 条工业画板规则引擎、人工 `.ceda`/`.kicad_pcb` 差异学习与晋升引擎、1ms 确定性自动自愈与 AI 避坑指南编译器、多板整机合并 BOM、嘉立创 6 门禁 EQ 预检器、4 种叠层/铜厚对比矩阵、3D STEP & 单面 SMT 覆盖率审计，叠加 v1.6.0 全套 66 套件）
+- **内存安全**：所有套件 **0 字节内存泄漏**（`160 / 160` `.cp` 模块 Strict-RAII 零违规，**59 大实机 MCP 工具**）
 - **Strict-RAII 静态门禁**：**100% PASS**（`raw_alloc: 0`、`zig_unmanaged: 0`、`var: 0`、`anyopaque: 0`）
 - **模块化文件行数规范**：**全仓 100% `.cp` 文件严格 ≤ 1,500 行**
 - **Open-Core 开源脱敏门禁（`scripts/export_oss.py`）**：**0 泄漏、0 越界私有路径、0 违禁底层术语**

@@ -1,6 +1,6 @@
 # CapEDA (`eda.capdux.app`)
 
-[English](README.md) | [性能基准测试](doc/BENCHMARK_zh.md) | [1 号 Voice Puck S31](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [2 号 CapHost S76](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md) | [3 号 CapSense P1](oss/examples/capsense-p1/CAPSENSE_P1_SPEC.md) | [4 号 CapDrive M1](oss/examples/capdrive-m1/CAPDRIVE_M1_SPEC.md)
+[English](README.md) | [性能基准测试](doc/BENCHMARK_zh.md) | [36 条画板铁律与自进化白皮书](doc/PCB_RULES_AND_EVOLUTION_zh.md) | [1 号 Voice Puck S31](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [2 号 CapHost S76](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md) | [3 号 CapSense P1](oss/examples/capsense-p1/CAPSENSE_P1_SPEC.md) | [4 号 CapDrive M1](oss/examples/capdrive-m1/CAPDRIVE_M1_SPEC.md)
 
 **面向 AI 与普通人的无头原生电子硬件设计平台（AI-Native Headless EDA + 纯 Rust 3D 外壳 + 付费专家审图 + 验证后拼单）**。采用 **Open-Core 双层架构**（开源引擎/DSL/积木生态 + 闭源商业云平台），基于纯血 **CP** 与 **Capdux 容器（`Dux` 调度体系）** 构建，通过**独立 OS Worker 进程池**封装剥离 GUI/OCCT 的 **KiCad 11 无头内核**与纯 Rust 超轻量 3D/STEP 引擎 **Sculta**，让普通人也能用 AI 做出可量产、通电不冒烟的硬件产品。
 
@@ -171,11 +171,23 @@
 # 编排 12 大工程验证引擎输出 0-1000 统一硬件量产就绪总评分（HRI DIAMOND）
 ./bin/capeda scorecard oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（50 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 多板整机合并 BOM 去重采购单（省重复扩展库换料费）+ 嘉立创 6 门禁 EQ 预检 + 叠层对比 + SMT 覆盖率
+./bin/capeda system-bom oss/examples/voice-puck-s31/voice_puck_main.ceda oss/examples/voice-puck-s31/voice_puck_mic.ceda
+./bin/capeda jlc-preflight temp/test-jlc-preflight-m1
+./bin/capeda stackup-compare oss/examples/caphost-s76/caphost_s76_carrier.ceda
+./bin/capeda smt-coverage oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 36 条固化工业画板铁律 + 人工审图修正吸收 + 1ms 确定性自动自愈 + 动态 AI 避坑指南（详见 doc/PCB_RULES_AND_EVOLUTION_zh.md）
+./bin/capeda rules-list
+./bin/capeda rule-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
+./bin/capeda learn-fix before.ceda fixed_by_expert.ceda
+./bin/capeda auto-fix flawed_draft.ceda healed_ready.ceda
+./bin/capeda pitfall-guide
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（59 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（142 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、50 工具 MCP E2E & 66 套件全绿
+# 全仓 4 重质量门禁（160 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）与 59 工具 MCP E2E
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
-/root/.cap/bin/cap test -m --jobs 4
 ```
