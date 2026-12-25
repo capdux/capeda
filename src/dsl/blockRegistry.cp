@@ -36,7 +36,7 @@ pub struct BlockMeta {
     pub recommended_power: []const u8,
 }
 
-pub const BLOCK_CATALOG: [13]BlockMeta = .{
+pub const BLOCK_CATALOG: [15]BlockMeta = .{
     .{
         name: "@eda/esp32-s3-core", family: "esp32-s3", role: BlockRole.HostMcu, min_layers: 2,
         provides_5v: false, provides_3v3: false, requires_5v: false, requires_3v3: true,
@@ -101,6 +101,16 @@ pub const BLOCK_CATALOG: [13]BlockMeta = .{
         name: "@eda/caphost-wireless-nvme", family: "rk3576", role: BlockRole.Peripheral, min_layers: 4,
         provides_5v: false, provides_3v3: false, requires_5v: true, requires_3v3: true,
         requires_host: "@eda/rk3576-som-core", recommended_power: "@eda/caphost-pd-power",
+    },
+    .{
+        name: "@eda/capsense-env-radar", family: "esp32-s3", role: BlockRole.Peripheral, min_layers: 2,
+        provides_5v: false, provides_3v3: false, requires_5v: false, requires_3v3: true,
+        requires_host: "@eda/esp32-s3-core", recommended_power: "@eda/typec-lipo-charger",
+    },
+    .{
+        name: "@eda/capsense-rs485-oled", family: "esp32-s3", role: BlockRole.Peripheral, min_layers: 2,
+        provides_5v: false, provides_3v3: false, requires_5v: false, requires_3v3: true,
+        requires_host: "@eda/esp32-s3-core", recommended_power: "@eda/typec-lipo-charger",
     },
 };
 

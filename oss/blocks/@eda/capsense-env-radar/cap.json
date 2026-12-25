@@ -1,0 +1,13 @@
+{
+  "name": "@eda/capsense-env-radar",
+  "version": "1.0.2",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "description": "Bosch BME688 VOC/Temp/Humidity/Pressure I2C sensor with dual 4.7k pull-ups and 24GHz mmWave human presence radar header",
+  "family": "esp32-s3",
+  "min_layers": 2,
+  "requires_host": "@eda/esp32-s3-core",
+  "power_rails": ["3V3"],
+  "verified_lcsc": ["C2918231", "C25900", "C1525", "C295747", "C25744"]
+}

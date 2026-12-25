@@ -97,7 +97,7 @@
 # Launch native stdio MCP (JSON-RPC 2.0) server (25 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 25-tool MCP E2E & 38-suite tests (0 leaks)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 25-tool MCP E2E & 39-suite tests (0 leaks)
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

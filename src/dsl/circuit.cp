@@ -23,6 +23,7 @@ import {
     stripQuotes,
     isValidPassiveValue as typesIsValidPassiveValue,
 } from "./types.cp";
+import { addCapSenseEnvRadarBlock, addCapSenseRs485OledBlock } from "./sensorBlocks.cp";
 
 pub const CircuitError = TypesCircuitError;
 pub const ConstraintKind = TypesConstraintKind;
@@ -305,7 +306,7 @@ pub struct CircuitDesign {
         }) catch return CircuitError.OutOfMemory;
     }
 
-    fn allocRef(*_, prefix: u8, counter: *u32, buf: *[16]u8): []const u8 {
+    pub fn allocRef(*_, prefix: u8, counter: *u32, buf: *[16]u8): []const u8 {
         const idx = counter.*;
         counter.* = idx + 1;
         return std.fmt.bufPrint(buf, "{c}{d}", .{ prefix, idx }) catch "X0";
@@ -503,6 +504,14 @@ pub struct CircuitDesign {
         }
         if (sliceEq(block_name, "@eda/caphost-wireless-nvme")) {
             return _.addCapHostWirelessNvmeBlock(cx, cy);
+        }
+
+        // --- CapEDA Flagship #3: CapSense P1 Industrial Env/24GHz Radar/RS-485 Node ---
+        if (sliceEq(block_name, "@eda/capsense-env-radar")) {
+            return addCapSenseEnvRadarBlock(_, cx, cy);
+        }
+        if (sliceEq(block_name, "@eda/capsense-rs485-oled")) {
+            return addCapSenseRs485OledBlock(_, cx, cy);
         }
 
         return CircuitError.UnknownBlock;

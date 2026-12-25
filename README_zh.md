@@ -97,7 +97,7 @@
 # 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（25 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、25 工具 MCP E2E & 38 套件并行回归（0 泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、25 工具 MCP E2E & 39 套件并行回归（0 泄漏）
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

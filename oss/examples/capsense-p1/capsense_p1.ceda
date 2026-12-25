@@ -1,0 +1,20 @@
+# CapEDA Flagship #3 Open-Source Hardware — CapSense P1 Industrial Env & 24GHz mmWave Node
+# License: CERN-OHL-W-2.0 (Hardware) / MIT (Firmware)
+# Form Factor: 68.0 x 54.0mm 4-Layer Industrial Smart-Home / Lab Sensor Node
+# Architecture: ESP32-S3-WROOM-1 (Wi-Fi/BLE) + USB-C Power/LiPo + Bosch BME688 VOC/Env Sensor +
+#               24GHz mmWave Presence Radar Port + Industrial SP3485EN RS-485/Modbus Bus w/ SM712 ESD
+
+board "capsense_p1_node" 68.0 54.0 4
+
+use @eda/esp32-s3-core at 34.0 14.0
+use @eda/typec-lipo-charger at 34.0 50.0
+use @eda/capsense-env-radar at 14.0 30.0
+use @eda/capsense-rs485-oled at 54.0 30.0
+
+gpio PIN_I2C_SDA 8 I2C_SDA
+gpio PIN_I2C_SCL 9 I2C_SCL
+gpio PIN_RADAR_PRESENCE 10 RADAR_PRESENCE
+gpio PIN_RS485_DE 11 RS485_DE
+
+constraint diff_pair USB_DP USB_DM 90.0
+constraint edge_connector J1 BOTTOM 0.0

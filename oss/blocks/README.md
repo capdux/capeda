@@ -2,7 +2,7 @@
 
 > **License**: `CERN-OHL-W-2.0` (Weakly Reciprocal Open Hardware License)  
 > **Registry**: `capdux.org` (`type: "eda-module"`, `visibility: "public"`)  
-> **Anti-Hallucination Guarantee**: All 13 blocks reference verified KiCad symbols/footprints and real JLCPCB/LCSC part numbers, validated by `capeda check-blocks` & `capeda certify`.
+> **Anti-Hallucination Guarantee**: All 15 blocks reference verified KiCad symbols/footprints and real JLCPCB/LCSC part numbers, validated by `capeda check-blocks` & `capeda certify`.
 
 | Package | Family | Min Layers | Key Verified Parts (LCSC) | Built-in Constraints & Power Contract |
 | :--- | :--- | :---: | :--- | :--- |
@@ -19,3 +19,5 @@
 | `@eda/caphost-pd-power` | `rk3576` | **4** | `CH224K` (`C970725`), **`TPS565201` 5V/5A** (`C160000`), `TLV62569` (`C2990944`) | Provides `VBUS_PD_12V`, `VSYS_5V`, `VDD_3V3`; 59% peak margin PASS |
 | `@eda/caphost-io-ports` | `rk3576` | **4** | 2× `24P USB3 Type-C` (`C2927038`), `Mini-HDMI 2.1` (`C2895432`), `TPS2553` (`C132291`), `1N5819W` (`C8598`) | Requires `@eda/rk3576-som-core`, `VSYS_5V`, `VDD_3V3` |
 | `@eda/caphost-wireless-nvme` | `rk3576` | **4** | `M.2 2242` (`C2895410`), `RTL8852BS` (`C5122556`), 2× `IPEX4` (`C88373`), 3× `WS2812B` (`C2976072`) | Requires `@eda/rk3576-som-core`, `VSYS_5V`, `VDD_3V3`; 100nF PCIe TX AC |
+| `@eda/capsense-env-radar` | `esp32-s3` | 2 | `BME688` (`C2918231`), 2× 4.7k (`C25900`), `24GHz mmWave Header` (`C295747`), `10uF VBAT` (`C19702`) | Requires `3V3` + `@eda/esp32-s3-core`; I2C 0x76 + radar presence |
+| `@eda/capsense-rs485-oled` | `esp32-s3` | 2 | `SP3485EN` (`C8963`), `SM712 ESD` (`C135714`), `120Ω Term` (`C25079`), `RS485-AB` (`C295747`) | Requires `3V3` + `@eda/esp32-s3-core`; industrial half-duplex RS-485 |

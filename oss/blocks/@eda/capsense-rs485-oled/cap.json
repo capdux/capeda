@@ -1,0 +1,13 @@
+{
+  "name": "@eda/capsense-rs485-oled",
+  "version": "1.0.2",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "description": "Industrial 3.3V half-duplex SP3485EN RS-485/Modbus transceiver with 120-ohm termination and SM712 asymmetric TVS ESD protection",
+  "family": "esp32-s3",
+  "min_layers": 2,
+  "requires_host": "@eda/esp32-s3-core",
+  "power_rails": ["3V3"],
+  "verified_lcsc": ["C8963", "C135714", "C25079", "C1525", "C295747", "C25744"]
+}
