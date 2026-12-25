@@ -19,6 +19,7 @@ import { solveJlcpcbStackup } from "./kicad/stackup.cp";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
 import { auditCedaBom } from "./mfg/bomAudit.cp";
+import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 
 @c extern fn read(fd: i32, buf: *!, count: usize): isize;
 @c extern fn write(fd: i32, buf: *const !, count: usize): isize;
@@ -60,7 +61,7 @@ fn readProcCmdline(alloc: std.mem.Allocator): OwnedBytes {
     return out;
 }
 
-pub const CAPEDA_VERSION: string = "0.9.0";
+pub const CAPEDA_VERSION: string = "0.9.5";
 pub const CAPEDA_DOMAIN: string = "eda.capdux.app";
 
 /// Open-source / private hardware licensing presets (OSHWA & CapEDA dual-track policy).
@@ -191,6 +192,7 @@ fn printUsage() {
     printOut("  capeda thermal <file.ceda>");
     printOut("  capeda stackup [JLC04161H-7628|JLC04161H-3313|JLC04121H-3313]");
     printOut("  capeda bom-audit <file.ceda>");
+    printOut("  capeda fit-check <file.ceda>");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
 
@@ -419,6 +421,30 @@ fn main() {
         defer aud.~init();
         let md = aud.toMarkdown(alloc, ceda_p) catch {
             printOut("Error: failed to format BOM report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "fit-check")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda fit-check <file.ceda>");
+            return;
+        }
+        let dsl_b = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl_b.~init();
+        let rep = auditCedaMechanicalFit(alloc, dsl_b.asSlice()) catch {
+            printOut("Error: failed to run mechanical fit check");
+            return;
+        };
+        defer rep.~init();
+        let md = rep.toMarkdown(alloc, ceda_p) catch {
+            printOut("Error: failed to format fit-check report");
             return;
         };
         defer md.~init();

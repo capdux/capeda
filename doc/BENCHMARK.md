@@ -1,4 +1,4 @@
-# CapEDA Architecture & Performance Benchmark Report (v0.9.0)
+# CapEDA Architecture & Performance Benchmark Report (v0.9.5)
 
 > **Platform**: `eda.capdux.app` ｜ **Runtime**: CP Language + Capdux Container (`Dux` Orchestration) + Isolated OS Worker Pools + Headless KiCad 11 + Pure-Rust Sculta 3D  
 > **Flagship #1**: `Voice Puck S31` (Ø76×39 mm CNC 6063 Al tube + PA12 RF dome, dual Ø68 mm 4-layer circular PCBs: ESP32-S31-WROOM-3U + 3-Mic 120° Ring + Capacitive `VOL+/-` touch)  
@@ -35,8 +35,8 @@ All three flagship production boards pass **real headless KiCad 11.0.0** (`kicad
 
 All measurements recorded on Linux x86_64 via `cap test -m --jobs 4` with `DebugAllocator` leak detection enabled:
 
-- **Test Suites**: **22 / 22 PASSED** (Stage 0–7, P0–P3, Voice Puck S31, CapHost S76, CapChat Bridge v1, High-Speed SI Auditor & Packager, AI DFM Advisor & 45° Meander Tuner, Native MCP JSON-RPC 2.0 Server [9 tools], Semantic Hardware ECO Diff, Power-Tree & Passive Thermal Analyzer, JLCPCB 4L Impedance Stackup Solver, JLCPCB BOM/LCSC & SMT Feeder Auditor)
-- **Memory Safety**: **0 bytes leaked** across all 22 suites
+- **Test Suites**: **23 / 23 PASSED** (Stage 0–7, P0–P3, Voice Puck S31, CapHost S76, CapChat Bridge v1, High-Speed SI Auditor & Packager, AI DFM Advisor & 45° Meander Tuner, Native MCP JSON-RPC 2.0 Server [10 tools], Semantic Hardware ECO Diff, Power-Tree & Passive Thermal Analyzer, JLCPCB 4L Impedance Stackup Solver, JLCPCB BOM/LCSC & SMT Feeder Auditor, PCB-to-Enclosure Mechanical Fit Checker)
+- **Memory Safety**: **0 bytes leaked** across all 23 suites
 - **Strict-RAII Static Gate**: **100% PASS** (`raw_alloc: 0`, `zig_unmanaged: 0`, `var: 0`, `anyopaque: 0`)
 - **Modularity Discipline**: **100% of `.cp` source files ≤ 1,500 lines**
 - **Open-Core Hygiene Gate (`scripts/export_oss.py`)**: **0 leaks, 0 forbidden paths, 0 internal runtime terms**

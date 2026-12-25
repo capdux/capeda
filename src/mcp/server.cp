@@ -18,13 +18,14 @@ import { analyzeCedaThermal } from "../kicad/thermalBudget.cp";
 import { solveJlcpcbStackup } from "../kicad/stackup.cp";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
+import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
     OutOfMemory,
 }
 
 pub const MCP_PROTOCOL_VERSION: []const u8 = "2024-11-05";
-pub const MCP_SERVER_VERSION: []const u8 = "0.9.0";
+pub const MCP_SERVER_VERSION: []const u8 = "0.9.5";
 
 fn contains(hay: []const u8, needle: []const u8): bool {
     return std.mem.indexOf(u8, hay, needle) != null;
@@ -168,7 +169,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_diff_eco\",\"description\":\"Compute semantic Hardware ECO Diff (BOM/LCSC/cost, netlist, firmware GPIO pinout & board outline changes) between two .ceda designs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"base_dsl\":{{\"type\":\"string\"}},\"head_dsl\":{{\"type\":\"string\"}}}},\"required\":[\"base_dsl\",\"head_dsl\"]}}}}," ++
             "{{\"name\":\"eda_thermal_budget\",\"description\":\"Analyze power-tree regulator current margins, steady-state passive aluminum enclosure temperature (IEC 62368-1 <=48C) & SoC junction temp (<=85C)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_impedance_stackup\",\"description\":\"Solve exact JLCPCB 4-layer controlled-impedance microstrip & differential widths (50-ohm RF, 85-ohm PCIe, 90-ohm USB, 100-ohm HDMI)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"stackup\":{{\"type\":\"string\"}}}}}}}}," ++
-            "{{\"name\":\"eda_bom_audit\",\"description\":\"Audit JLCPCB LCSC part validity, Basic vs Extended SMT feeder fees & landed PCBA unit cost at qty 5/20/100\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_bom_audit\",\"description\":\"Audit JLCPCB LCSC part validity, Basic vs Extended SMT feeder fees & landed PCBA unit cost at qty 5/20/100\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_enclosure_fit\",\"description\":\"Audit exact PCB-to-CNC-enclosure mechanical fit (corner fillet clearance, edge port Z-alignment & RF Faraday window)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -365,6 +367,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer aud.~init();
             let js = aud.toJson(alloc, "mcp-design") catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_enclosure_fit")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl argument\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let rep = auditCedaMechanicalFit(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"fit_check_failed\"}", true);
+            };
+            defer rep.~init();
+            let js = rep.toJson(alloc, "mcp-design") catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }

@@ -46,10 +46,13 @@
 # JLCPCB BOM/LCSC Compliance, Basic-vs-Extended SMT Feeder Fee & Tiered Cost Audit (Qty 5/20/100)
 ./bin/capeda bom-audit oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (9 live hardware tools) for CapClaw / Claude Code / AI agents
+# PCB-to-CNC-Enclosure Mechanical Fit, Corner Fillet Clearance & Port Z-Alignment Audit
+./bin/capeda fit-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (10 live hardware tools) for CapClaw / Claude Code / AI agents
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 22-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 23-suite parallel tests (0 bytes leaked)
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```
