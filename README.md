@@ -43,10 +43,13 @@
 # JLCPCB 4-Layer Controlled-Impedance Stackup Solver (50Ω RF / 85Ω PCIe / 90Ω USB / 100Ω HDMI)
 ./bin/capeda stackup JLC04161H-7628
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (8 live hardware tools) for CapClaw / Claude Code / AI agents
+# JLCPCB BOM/LCSC Compliance, Basic-vs-Extended SMT Feeder Fee & Tiered Cost Audit (Qty 5/20/100)
+./bin/capeda bom-audit oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (9 live hardware tools) for CapClaw / Claude Code / AI agents
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 21-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 22-suite parallel tests (0 bytes leaked)
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

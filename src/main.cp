@@ -18,6 +18,7 @@ import { analyzeCedaThermal } from "./kicad/thermalBudget.cp";
 import { solveJlcpcbStackup } from "./kicad/stackup.cp";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
+import { auditCedaBom } from "./mfg/bomAudit.cp";
 
 @c extern fn read(fd: i32, buf: *!, count: usize): isize;
 @c extern fn write(fd: i32, buf: *const !, count: usize): isize;
@@ -189,6 +190,7 @@ fn printUsage() {
     printOut("  capeda diff <base.ceda> <head.ceda>");
     printOut("  capeda thermal <file.ceda>");
     printOut("  capeda stackup [JLC04161H-7628|JLC04161H-3313|JLC04121H-3313]");
+    printOut("  capeda bom-audit <file.ceda>");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
 
@@ -393,6 +395,30 @@ fn main() {
         };
         let md = sol.toMarkdown(alloc) catch {
             printOut("Error: failed to format stackup table");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "bom-audit")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda bom-audit <file.ceda>");
+            return;
+        }
+        let dsl_b = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl_b.~init();
+        let aud = auditCedaBom(alloc, dsl_b.asSlice()) catch {
+            printOut("Error: failed to audit BOM");
+            return;
+        };
+        defer aud.~init();
+        let md = aud.toMarkdown(alloc, ceda_p) catch {
+            printOut("Error: failed to format BOM report");
             return;
         };
         defer md.~init();

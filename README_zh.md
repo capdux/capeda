@@ -43,10 +43,13 @@
 # 嘉立创 4 层可控阻抗堆叠线宽反演（50Ω RF / 85Ω PCIe / 90Ω USB / 100Ω HDMI）
 ./bin/capeda stackup JLC04161H-7628
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（8 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
+# 嘉立创 BOM/LCSC 料号合规、基础/扩展库 SMT 换料费与 5/20/100 套阶梯落地成本审计
+./bin/capeda bom-audit oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（9 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 21 套件并行回归（0 字节泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 22 套件并行回归（0 字节泄漏）
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```
