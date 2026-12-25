@@ -58,10 +58,13 @@
 # Pre-flight @eda/* block dependency, voltage domain & 4-layer stackup check (<1 ms)
 ./bin/capeda check-blocks oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (13 live hardware tools) for CapClaw / Claude Code / AI agents
+# Generate zero-smoke lab power-on bring-up & 5-prototype factory QA checklist
+./bin/capeda bringup oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (14 live hardware tools) for CapClaw / Claude Code / AI agents
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 26-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 27-suite parallel tests (0 bytes leaked)
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

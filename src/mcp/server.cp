@@ -21,6 +21,7 @@ import { solveJlcpcbStackup } from "../kicad/stackup.cp";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
 import { certifyCedaProduction } from "../mfg/certify.cp";
+import { generateCedaBringupPlan } from "../mfg/bringupPlan.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
@@ -176,7 +177,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_enclosure_fit\",\"description\":\"Audit exact PCB-to-CNC-enclosure mechanical fit (corner fillet clearance, edge port Z-alignment & RF Faraday window)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_certify_production\",\"description\":\"Run full 6-dimension industrial production hardware certification (KiCad 11 ERC/DRC, SI, DFM score, Thermal, Power Margin, BOM/LCSC, CNC Fit) and emit SHA-256 certificate\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"ceda_path\":{{\"type\":\"string\"}},\"out_dir\":{{\"type\":\"string\"}}}},\"required\":[\"ceda_path\",\"out_dir\"]}}}}," ++
             "{{\"name\":\"eda_check_block_deps\",\"description\":\"Pre-flight validate @eda/* block composition in <1ms (unknown blocks, 4L stackup, 5V/3.3V power source, host MCU, dual-host & family conflicts)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_synthesize_ceda\",\"description\":\"Synthesize a verified, zero-hallucination .ceda Code-as-Circuit design from natural-language Chinese/English prompt with BOM cost & thermal estimate\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"prompt\":{{\"type\":\"string\"}}}},\"required\":[\"prompt\"]}}}}" ++
+            "{{\"name\":\"eda_synthesize_ceda\",\"description\":\"Synthesize a verified, zero-hallucination .ceda Code-as-Circuit design from natural-language Chinese/English prompt with BOM cost & thermal estimate\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"prompt\":{{\"type\":\"string\"}}}},\"required\":[\"prompt\"]}}}}," ++
+            "{{\"name\":\"eda_bringup_plan\",\"description\":\"Generate a zero-smoke power-on bring-up checklist (unpowered R-to-GND, bench ILIM, +/-3% rail windows, I2C/HDMI/NVMe/Audio QA & 5-unit burn-in gate)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -198,7 +200,7 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
                 "\"@eda/esp32-s3-core\",\"@eda/typec-lipo-charger\",\"@eda/es8311-audio\",\"@eda/inmp441-mic\",\"@eda/max98357-amp\"," ++
                 "\"@eda/esp32-s31-core\",\"@eda/s31-audio-aec\",\"@eda/s31-power-mute\",\"@eda/s31-mic-ring-3ch\"," ++
                 "\"@eda/rk3576-som-core\",\"@eda/caphost-pd-power\",\"@eda/caphost-io-ports\",\"@eda/caphost-wireless-nvme\"" ++
-                "],\"flagships\":[\"voice-puck-s31 (100/100)\",\"caphost-s76 (92/100, 4/4 HDMI PASS)\"]}";
+                "],\"flagships\":[\"voice-puck-s31 (100/100)\",\"caphost-s76 (96/100, 10/12 diff PASS)\"]}";
             return wrapToolTextResult(alloc, id_tok, catalog, false);
         }
 
@@ -435,6 +437,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer s.~init();
             let js = s.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_bringup_plan")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let plan = generateCedaBringupPlan(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"bringup_failed\"}", true);
+            };
+            defer plan.~init();
+            let js = plan.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }

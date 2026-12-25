@@ -20,6 +20,7 @@ import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
 import { auditCedaBom } from "./mfg/bomAudit.cp";
 import { certifyCedaProduction } from "./mfg/certify.cp";
+import { generateCedaBringupPlan } from "./mfg/bringupPlan.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -198,6 +199,7 @@ fn printUsage() {
     printOut("  capeda fit-check <file.ceda>");
     printOut("  capeda check-blocks <file.ceda>       (@eda/* dependency & stackup pre-flight check)");
     printOut("  capeda synth \"<prompt>\"               (Natural-language -> verified .ceda synthesizer)");
+    printOut("  capeda bringup <file.ceda>            (Zero-smoke lab bring-up & 5-unit factory QA plan)");
     printOut("  capeda certify <file.ceda> <out_dir>  (6-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -451,6 +453,30 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc, ceda_p) catch {
             printOut("Error: failed to format fit-check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "bringup")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda bringup <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let plan = generateCedaBringupPlan(alloc, dsl.asSlice()) catch {
+            printOut("Error: failed to generate bring-up QA plan");
+            return;
+        };
+        defer plan.~init();
+        let md = plan.toMarkdown(alloc) catch {
+            printOut("Error: failed to format bring-up plan");
             return;
         };
         defer md.~init();
