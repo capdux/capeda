@@ -1,0 +1,39 @@
+# CapEDA Flagship #2 Open-Source Hardware — CapHost S76 Pocket Carrier Board (76x76mm 4-Layer)
+# License: CERN-OHL-W-2.0 (Hardware) / MIT (Linux DeviceTree & Config)
+# Architecture: Mature RK3576 SOM (8/16GB LPDDR5 + 64/128GB eMMC/UFS) + Open-Source CapEDA Carrier
+# Zero-Fan 0dBA Passive Aluminum Unibody (84x84x28mm R12) | 3x Type-C + Mini-HDMI 2.1 + Wi-Fi 6/BT 5.4 + M.2 2242 NVMe
+
+board "caphost_s76_carrier" 76.0 76.0 4
+chamfer 8.0
+
+# 1. RK3576 Core SOM Mezzanine Interface + HYM8563 RTC + Hardware Auto-Power-On & MaskROM
+use @eda/rk3576-som-core at 38.0 38.0
+
+# 2. USB-C 12V/3A (36W) PD Power Delivery (CH224K + 5V/3A Main Buck + 3.3V/2A NVMe/IO Buck)
+use @eda/caphost-pd-power at 14.0 44.0
+
+# 3. Dual Isolated USB-C 3.2 Gen1 Ports (Dock/DP1.4 + Dedicated Webcam) & Mini-HDMI 2.1
+use @eda/caphost-io-ports at 45.0 70.5
+
+# 4. Wi-Fi 6 + BT 5.4 (RTL8852BS SDIO + Dual IPEX-4) + M.2 2242 NVMe + Cyan Status Light Bar
+use @eda/caphost-wireless-nvme at 48.0 16.0
+
+# Exact Synchronized Host Carrier GPIOs -> Auto-generated Linux DeviceTree / board_pins.h
+gpio HOST_I2C_SCL 14 I2C_SCL
+gpio HOST_I2C_SDA 15 I2C_SDA
+gpio HOST_WIFI_EN 20 WIFI_REG_ON
+gpio HOST_BT_EN 21 BT_REG_ON
+gpio HOST_WIFI_WAKE 22 WIFI_HOST_WAKE
+gpio HOST_NVME_RST 24 PCIE_PERST_N
+gpio HOST_USB_HUB_EN 26 USB_HUB_PWR_EN
+gpio HOST_USB_CAM_EN 27 USB_CAM_PWR_EN
+gpio HOST_LED_DATA 30 STATUS_LED_DATA
+gpio HOST_HDMI_CEC 32 HDMI_CEC
+gpio HOST_PWR_BTN 34 PWR_KEY_N
+gpio HOST_MASKROM 35 MASKROM_KEY_N
+
+# Hardware Constraints
+constraint diff_pair USB_HUB_DP USB_HUB_DM 90.0
+constraint diff_pair USB_CAM_DP USB_CAM_DM 90.0
+constraint diff_pair HDMI_TX0_P HDMI_TX0_N 100.0
+constraint diff_pair PCIE_TX_P PCIE_TX_N 85.0

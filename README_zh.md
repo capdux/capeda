@@ -1,33 +1,37 @@
 # CapEDA (`eda.capdux.app`)
 
-[English](README.md) | [系统架构设计](DESIGN.md) | [开发路线与铁律](GEMINI.md)
+[English](README.md) | [性能基准测试](doc/BENCHMARK_zh.md) | [1 号作品 Voice Puck S31](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [2 号作品 CapHost S76](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md)
 
-**面向 AI 与普通人的无头原生电子硬件设计平台（AI-Native Headless EDA + 3D 外壳 + 专家审图 + 验证后拼单）**。采用 **Open-Core 双层架构**（开源引擎/DSL/积木生态 + 闭源商业云平台），基于纯血 **CP** 与 **Capdux 容器（`Dux` 调度体系）** 构建，通过**独立 OS Worker 进程池**封装剥离 GUI 的 **KiCad C++ 内核（`.so`）** 与纯 Rust 超轻量 3D/STEP 引擎 **Sculta**，让普通人也能用 AI 做出可量产、通电不冒烟的硬件产品。
+**面向 AI 与普通人的无头原生电子硬件设计平台（AI-Native Headless EDA + 纯 Rust 3D 外壳 + 付费专家审图 + 验证后拼单）**。采用 **Open-Core 双层架构**（开源引擎/DSL/积木生态 + 闭源商业云平台），基于纯血 **CP** 与 **Capdux 容器（`Dux` 调度体系）** 构建，通过**独立 OS Worker 进程池**封装剥离 GUI/OCCT 的 **KiCad 11 无头内核**与纯 Rust 超轻量 3D/STEP 引擎 **Sculta**，让普通人也能用 AI 做出可量产、通电不冒烟的硬件产品。
+
+## 两大生产级开源标杆作品（已上线 [`eda.capdux.app`](https://eda.capdux.app)）
+
+1. **1 号作品 — `Voice Puck S31`**：Ø76×39 mm CNC 6063 阳极氧化铝管 + PA12 射频天窗顶盖，双 Ø68 mm 4 层圆形板（`ESP32-S31-WROOM-3U`、`ES7210`+`ES8311`+`NS4150`、120° 3 麦环、6 颗 WS2812B DOA 灯环、免开孔电容触摸 `VOL-`/`VOL+` 弹簧）。双板实测真机 KiCad 11 **`ERC = 0（0 功能告警）/ DRC = 0 / 0 断线 / 0 直角`**。
+2. **2 号作品 — `CapHost S76 Pocket`**：84×84×28 mm R12 零风扇 0 dBA CNC 一体铝壳 + PA12 双天线天窗，76×76 mm 8 mm 切角 4 层 `RK3576` 核心板载板（双 24 脚 USB 3.2 Gen1 Type-C、`CH224K` 12V PD Sink、`TPS54302` 5V/3A 同步降压、完整 4 通道 Mini-HDMI 2.1、`M.2 2242` NVMe、`RTL8852BS` Wi-Fi 6 / BT 5.4、`HYM8563` RTC）。实测真机 KiCad 11 **`ERC = 0（0 功能告警）/ DRC = 0 / 0 断线 / 0 直角`** + **7/7 IPC-2152 电源轨 100% PASS**。
 
 ## 核心亮点
 
-- **无头超轻架构与 100% 故障隔离**：彻底剥离 KiCad 的 wxWidgets 桌面界面与重型 OpenCASCADE 3D 模块，以 `.so` 动态库运行在 **Capdux 容器**监督的独立 OS Worker 进程池中（代码段物理共享、单 Worker 仅 ~30~100 MB、闲置 0 MB、C++ 异常绝不带崩底座，且合法隔离 GPL-3.0 协议）。
-- **10 MB 级 3D 整机与外壳引擎**：采用纯 Rust **Sculta**（~1.7 MB、6~14 MB 内存、15ms 启动），直接解析 `.kicad_pcb` 板框与接口坐标，自动生成严丝合缝的配套外壳（`.step`/`.3mf`/`.stl`/`.glb`）与无 GPU 多角度 `.png` 供多模态 AI 看图自检。
-- **声明式电路代码（Code-as-Circuit）防幻觉**：严禁大模型凭空编造引脚；AI 组合经过真实打样验证的 `@eda/*` 硬件积木包与嘉立创/乐鑫真实器件库，并通过 **ERC / DRC 自动闭环自愈**直至 0 Errors。
-- **软硬一体一键交付**：同步产出嘉立创可直接打样/SMT 的 **Gerber + BOM + CPL**、**3D 外壳文件**与固件引脚头文件 **`board_pins.h`**。
-- **CapGit + `capdux.org` + 付费专家审图 + 验证后拼单**：
-  - 源码默认私有存于 **CapGit**，一键开源（内置 `CERN-OHL v2` / `CC-BY-NC-SA` 硬件协议向导）；
-  - **`capdux.org`** 支持 `public`（开源免费）/ `private`（企业私有）/ `paid`（商业硬件积木包）三轨托管，且全量 GB 级 3D 库走按需单文件懒加载，绝不撑爆 Cloudflare 存储；
-  - 对接资深硬件工程师付费审图（¥199~¥999 分级）与验证后 DIY 套件拼单（Group Buy），把硬件成本砍掉 70%+。
-
-## 1 号标杆实战目标
-
-**ESP32-S3 AI 语音盒子**（对标 `esp-box`）：自然语言 → 声明式电路 → KiCad ERC/DRC = 0 → 嘉立创 Gerber/BOM/CPL → Sculta 3D 外壳 → `board_pins.h` 固件同步。
+- **无头超轻与 100% 故障隔离**：彻底剥离 KiCad 11 的 wxWidgets GUI、OpenCASCADE 3D 与 ngspice，运行在 **Capdux 容器**监督的独立 OS Worker 进程池中（单 Worker ~38 MB USS、闲置 0 MB、C++ 异常绝不带崩主服务，合规隔离 GPL-3.0）。
+- **1.26 MB（`zstd`）纯 Rust 3D 引擎**：采用零 GPU **Sculta** 直接解析 `.kicad_pcb` 板框与接口坐标，自动生成水密整机 3D、发厂分体 CNC/MJF/SLA `.step`/`.3mf`/`.glb` 及 4 视图质检 `.png`。
+- **Code-as-Circuit 防幻觉 + 45° 多层波前布线 + 高速 SI 审计**：AI 组合经核验的 `@eda/*` 硬件积木与嘉立创/乐鑫真封装，全 45° 倒角自动布线 + Clipper2 `In1.Cu` 实心铺铜，内置高速差分对偏斜（mm/ps）与 IPC-2152 电源线宽自动审计器。
+- **一键发厂打包（`capeda build`）**：同步输出嘉立创 **Gerber + 钻孔 + BOM + 旋转角校准 CPL**、同步固件 **`board_pins.h`**、**`SI_AUDIT.md`** 与逐文件 SHA-256 **`MANUFACTURING_MANIFEST.json`**。
 
 ## 快速开始
 
 ```bash
-# Strict-RAII 静态门禁检查
+# 编译原生 capeda CLI (v0.9.0)
+/root/.cap/bin/cap build
+
+# 本地环境一键体检
+./bin/capeda doctor
+
+# 一键发厂打包（真实 KiCad 11 ERC/DRC + Gerber/钻孔 + BOM/CPL + 高速 SI + SHA-256 清单）
+./bin/capeda build oss/examples/voice-puck-s31/voice_puck_mic.ceda temp/out
+
+# 对任意 KiCad 8/9/11 .kicad_pcb 执行高速差分对与 IPC-2152 电源轨审计
+./bin/capeda audit temp/caphost-s76/carrier/board.kicad_pcb
+
+# Strict-RAII 静态门禁 & 全仓 16 套件并行回归测试（0 字节泄漏）
 /root/.cap/bin/cpc brief --strict-raii src/main.cp
-
-# 运行 CP 并行测试
 /root/.cap/bin/cap test -m --jobs 4
-
-# 运行 CLI
-/root/.cap/bin/cap src/main.cp
 ```

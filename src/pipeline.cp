@@ -18,6 +18,7 @@ import {
     compileBoardPinsHeader,
     compileJlcpcbBomCsv,
     compileJlcpcbCplCsv,
+    compileJlcpcbDesignRules,
 } from "./dsl/compiler.cp";
 import {
     selfHealToZero,
@@ -177,9 +178,12 @@ pub fn runEndToEndPipeline(
     defer fw_main.~init();
 
     // Write EDA & firmware artifacts
+    let dru = compileJlcpcbDesignRules(alloc) catch return PipelineError.CompileError;
+    defer dru.~init();
     let p_sch = joinPath(alloc, out_dir, "board.kicad_sch")?; defer p_sch.~init();
     let p_net = joinPath(alloc, out_dir, "board.net")?; defer p_net.~init();
     let p_pcb = joinPath(alloc, out_dir, "board.kicad_pcb")?; defer p_pcb.~init();
+    let p_dru = joinPath(alloc, out_dir, "board.kicad_dru")?; defer p_dru.~init();
     let p_dsn = joinPath(alloc, out_dir, "board.dsn")?; defer p_dsn.~init();
     let p_bom = joinPath(alloc, out_dir, "bom_jlcpcb.csv")?; defer p_bom.~init();
     let p_cpl = joinPath(alloc, out_dir, "cpl_jlcpcb.csv")?; defer p_cpl.~init();
@@ -193,6 +197,7 @@ pub fn runEndToEndPipeline(
     writeFileSync(p_sch.asSlice(), sch.asSlice());
     writeFileSync(p_net.asSlice(), net.asSlice());
     writeFileSync(p_pcb.asSlice(), routed_pcb.asSlice());
+    writeFileSync(p_dru.asSlice(), dru.asSlice());
     writeFileSync(p_dsn.asSlice(), dsn.asSlice());
     writeFileSync(p_bom.asSlice(), bom.asSlice());
     writeFileSync(p_cpl.asSlice(), cpl.asSlice());

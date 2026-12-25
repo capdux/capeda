@@ -1,9 +1,60 @@
-// CapEDA Stage 0 Bootstrap — Core Metadata, License Policy, Review Tiers & Group Buy Estimator.
-// Strict-RAII compliant (zero raw manual heap allocations).
+// CapEDA CLI & Core Metadata, License Policy, Review Tiers & Group Buy Estimator.
+// Production CLI subcommands:
+//   capeda version
+//   capeda doctor
+//   capeda build <file.ceda> <out_dir>
+//   capeda audit <board.kicad_pcb>
+// 100% Strict-RAII compliant (zero raw manual heap allocations).
 
-import { println } from "cap:io";
+import std from "std";
+import { OwnedBytes } from "cap:col";
+import { exists } from "cap:fs";
+import { readFileOwned } from "./kicad/partStore.cp";
+import { resolveHeadlessKicadCli } from "./kicad/realKicad.cp";
+import { auditKicadPcbSi } from "./kicad/siAudit.cp";
+import { generateHardwareReviewPacket } from "./kicad/aiAdvisor.cp";
+import { packageCedaTurnkey } from "./mfg/packager.cp";
 
-pub const CAPEDA_VERSION: string = "0.8.0";
+@c extern fn write(fd: i32, buf: *const !, count: usize): isize;
+@c extern fn fopen(path: [*:0]const u8, mode: [*:0]const u8): *!?;
+@c extern fn fread(ptr: *!, size: usize, nmemb: usize, stream: *!): usize;
+@c extern fn fclose(stream: *!): i32;
+
+fn printOut(msg: []const u8) {
+    if (msg.len > 0) {
+        unsafe {
+            * = write(1, @ptrCast(msg.ptr), msg.len);
+        }
+    }
+    const nl = "\n";
+    unsafe {
+        * = write(1, @ptrCast(nl.ptr), 1);
+    }
+}
+
+fn readProcCmdline(alloc: std.mem.Allocator): OwnedBytes {
+    let out = OwnedBytes.init(alloc);
+    let fp_opt: *!? = null;
+    unsafe {
+        fp_opt = fopen("/proc/self/cmdline", "rb");
+    }
+    const fp = fp_opt ?? return out;
+    let buf: [4096]u8 = undefined;
+    while (true) {
+        let n: usize = 0;
+        unsafe {
+            n = fread(@ptrCast(&buf), 1, buf.len, fp);
+        }
+        if (n == 0) break;
+        out.appendSlice(buf[0..n]) catch break;
+    }
+    unsafe {
+        * = fclose(fp);
+    }
+    return out;
+}
+
+pub const CAPEDA_VERSION: string = "0.9.0";
 pub const CAPEDA_DOMAIN: string = "eda.capdux.app";
 
 /// Open-source / private hardware licensing presets (OSHWA & CapEDA dual-track policy).
@@ -122,15 +173,148 @@ pub fn defaultEsp32VoiceBoxSpec(): BoardSpec {
     };
 }
 
-fn main() {
-    const spec = defaultEsp32VoiceBoxSpec();
-    const tier = classifyReviewTier(spec);
-    const review_fee = reviewPriceCnyCents(tier);
-    const q100 = estimateGroupBuy(spec, 100, 1500);
+fn printUsage() {
+    printOut("CapEDA v" + CAPEDA_VERSION + " (" + CAPEDA_DOMAIN + ") — AI-Native Headless EDA & 3D CAD CLI");
+    printOut("Usage:");
+    printOut("  capeda version");
+    printOut("  capeda doctor");
+    printOut("  capeda build <file.ceda> <out_dir>");
+    printOut("  capeda audit <board.kicad_pcb>");
+    printOut("  capeda review <board.kicad_pcb> [real_erc.json] [real_drc.json]");
+}
 
-    println("CapEDA v" + CAPEDA_VERSION + " (" + CAPEDA_DOMAIN + ")");
-    println("Target #1: " + spec.name);
-    println("Recommended Block License: " + hardwareLicenseId(HardwareLicense.CernOhlW));
-    * = review_fee;
-    * = q100;
+fn runDoctor() {
+    const has_kicad = resolveHeadlessKicadCli() != null;
+    const has_sculta = exists("bin/sculta");
+    const has_lcsc = exists("data/jlcpcb_basic_top5000.sqlite");
+    const has_puck = exists("oss/examples/voice-puck-s31/voice_puck_main.ceda");
+    const has_host = exists("oss/examples/caphost-s76/caphost_s76_carrier.ceda");
+
+    printOut("CapEDA Doctor v" + CAPEDA_VERSION + ":");
+    printOut(if (has_kicad) "  [OK] Headless KiCad 11 CLI (bin/kicad-headless/kicad-cli)" else "  [WARN] Headless KiCad CLI not installed");
+    printOut(if (has_sculta) "  [OK] Pure-Rust Sculta 3D Engine (bin/sculta)" else "  [WARN] Sculta 3D binary not installed");
+    printOut(if (has_lcsc) "  [OK] JLCPCB Real LCSC SQLite Index (data/jlcpcb_basic_top5000.sqlite)" else "  [WARN] JLCPCB SQLite index missing");
+    printOut(if (has_puck) "  [OK] Flagship #1 Voice Puck S31 (.ceda)" else "  [WARN] Voice Puck S31 example missing");
+    printOut(if (has_host) "  [OK] Flagship #2 CapHost S76 Pocket (.ceda)" else "  [WARN] CapHost S76 example missing");
+}
+
+fn main() {
+    const alloc = std.heap.page_allocator;
+    let cmdline = readProcCmdline(alloc);
+    defer cmdline.~init();
+
+    let it = std.mem.splitScalar(u8, cmdline.asSlice(), 0);
+    * = it.next(); // skip argv[0]
+    const cmd_opt = it.next();
+    if (cmd_opt == null || (cmd_opt ?? "").len == 0) {
+        const spec = defaultEsp32VoiceBoxSpec();
+        const tier = classifyReviewTier(spec);
+        const review_fee = reviewPriceCnyCents(tier);
+        const q100 = estimateGroupBuy(spec, 100, 1500);
+        printUsage();
+        printOut("Recommended Block License: " + hardwareLicenseId(HardwareLicense.CernOhlW));
+        * = review_fee;
+        * = q100;
+        return;
+    }
+
+    const cmd = cmd_opt ?? "";
+    if (std.mem.eql(u8, cmd, "version") || std.mem.eql(u8, cmd, "--version") || std.mem.eql(u8, cmd, "-v")) {
+        printOut("capeda " + CAPEDA_VERSION + " (" + CAPEDA_DOMAIN + ")");
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "doctor")) {
+        runDoctor();
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "audit")) {
+        const pcb_path = it.next() ?? "";
+        if (pcb_path.len == 0) {
+            printOut("Error: capeda audit <board.kicad_pcb>");
+            return;
+        }
+        let pcb = readFileOwned(alloc, pcb_path) catch {
+            printOut("Error: failed to read PCB file");
+            return;
+        };
+        defer pcb.~init();
+        let rep = auditKicadPcbSi(alloc, pcb.asSlice()) catch {
+            printOut("Error: failed to parse KiCad PCB S-Expression");
+            return;
+        };
+        defer rep.~init();
+        let md = rep.toMarkdown(alloc, pcb_path) catch {
+            printOut("Error: failed to format SI report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "review")) {
+        const pcb_path = it.next() ?? "";
+        if (pcb_path.len == 0) {
+            printOut("Error: capeda review <board.kicad_pcb> [real_erc.json] [real_drc.json]");
+            return;
+        }
+        const erc_path = it.next() ?? "";
+        const drc_path = it.next() ?? "";
+        let pcb = readFileOwned(alloc, pcb_path) catch {
+            printOut("Error: failed to read PCB file");
+            return;
+        };
+        defer pcb.~init();
+        let erc_buf = if (erc_path.len > 0) (readFileOwned(alloc, erc_path) catch OwnedBytes.init(alloc)) else OwnedBytes.init(alloc);
+        defer erc_buf.~init();
+        let drc_buf = if (drc_path.len > 0) (readFileOwned(alloc, drc_path) catch OwnedBytes.init(alloc)) else OwnedBytes.init(alloc);
+        defer drc_buf.~init();
+        let pkt = generateHardwareReviewPacket(alloc, pcb.asSlice(), erc_buf.asSlice(), drc_buf.asSlice()) catch {
+            printOut("Error: failed to generate AI hardware review packet");
+            return;
+        };
+        defer pkt.~init();
+        let md = pkt.toMarkdown(alloc, pcb_path) catch {
+            printOut("Error: failed to format review report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "build")) {
+        const ceda_path = it.next() ?? "";
+        const out_dir = it.next() ?? "";
+        if (ceda_path.len == 0 || out_dir.len == 0) {
+            printOut("Error: capeda build <file.ceda> <out_dir>");
+            return;
+        }
+        const res = packageCedaTurnkey(alloc, ceda_path, out_dir) catch {
+            printOut("Error: turnkey build failed");
+            return;
+        };
+        let buf: [256]u8 = undefined;
+        const line = std.fmt.bufPrint(
+            &buf,
+            "BUILD OK: comps={d} nets={d} gpios={d} ERC={d}({d}w) DRC={d} unconn={d} segs={d} vias={d} diff={d} pwr={d}/{d} sha256={s}",
+            .{
+                res.component_count,
+                res.net_count,
+                res.gpio_count,
+                res.erc_errors,
+                res.erc_functional_warnings,
+                res.drc_errors,
+                res.drc_unconnected,
+                res.total_segments,
+                res.total_vias,
+                res.diff_pairs_total,
+                res.power_rails_pass,
+                res.power_rails_pass + res.power_rails_fail,
+                res.manifest_sha256[0..16],
+            },
+        ) catch "BUILD OK";
+        printOut(line);
+        return;
+    }
+
+    printUsage();
 }

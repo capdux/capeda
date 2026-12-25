@@ -1,0 +1,14 @@
+# CapEDA Flagship #1 Open-Source Hardware — Voice Puck S31 3-Mic Circular Top Board
+# License: CERN-OHL-W-2.0
+# Form Factor: Ø 68.0mm 4-Layer Circular Board (dedicated In1.Cu solid AGND shield plane beneath 3 analog MEMS mics!)
+# 3-Mic Array: Exact 120-degree equilateral triangle (spacing d = 45.0mm, pitch circle D = 52.0mm, R = 26.0mm)
+#              Optimal anti-aliasing up to 3.8kHz + 360-degree DOA + 6x WS2812B-2020 power-gated DOA LED ring
+
+board "voice_puck_s31_mic_ring" 68.0 68.0 4
+shape circle
+
+use @eda/s31-mic-ring-3ch at 34.0 34.0
+
+gpio PIN_MIC_RING_KEY_ADC 42 KEY_USER
+gpio PIN_MIC_RING_LED 16 RGB_DATA
+gpio PIN_MIC_RING_LED_EN 17 RGB_PWR_EN

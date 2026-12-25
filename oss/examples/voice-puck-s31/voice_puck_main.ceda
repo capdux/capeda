@@ -1,0 +1,38 @@
+# CapEDA Flagship #1 Open-Source Hardware — Voice Puck S31 Mainboard
+# License: CERN-OHL-W-2.0 (Hardware) / MIT (Firmware)
+# Form Factor: Ø 68.0mm 4-Layer Circular Mainboard for Ø 76mm Standard Anodized Aluminum Tube ($0 metal shell mold!)
+# Architecture: ESP32-S31-WROOM-3U (Wi-Fi 6 + BT 5.4, IPEX FPC antenna to plastic top cap) +
+#               ES7210 (4-ch TDM: 3x analog MEMS mics + 1x 0R Pre/Post-PA hardware AEC ref) +
+#               ES8311 DAC + AW87390 Boost Class-D PA (40mm 4-ohm 3W speaker) +
+#               Dual-Edition Power (BQ25601 NVDC Battery / 0R-1206 Plug-in Bypass) +
+#               Side Recessed DPDT Physical Hardware Mic-Mute Switch + 12-Pin Shielded FPC
+
+board "voice_puck_s31_main" 68.0 68.0 4
+shape circle
+
+# 1. Core MCU + IPEX RF Port + Isolated Digital DC-DC & Analog >70dB PSRR LDO + USB-C 16P
+use @eda/esp32-s31-core at 34.0 34.0
+
+# 2. Single-Clock Audio Chain: ES7210 (0x40) + ES8311 (0x18) + AW87390 PA + 0R AEC Loopback
+use @eda/s31-audio-aec at 15.0 32.0
+
+# 3. Dual-Edition NVDC Charger / 0R Bypass + DPDT Hard Mic-Mute + 12P Shielded FPC
+use @eda/s31-power-mute at 53.0 32.0
+
+# ESP32-S31 Verified GPIO Pin Map (zero Flash/Strapping conflicts, matches VoicePuckDesign.md)
+gpio PIN_I2S_MCLK 10 I2S_MCLK
+gpio PIN_I2S_SCLK 11 I2S_SCLK
+gpio PIN_I2S_LRCK 12 I2S_LRCK
+gpio PIN_I2S_DOUT 13 I2S_DOUT
+gpio PIN_I2S_DIN 14 I2S_DIN
+gpio PIN_PA_EN 15 PA_EN
+gpio PIN_RGB_DATA 16 RGB_DATA
+gpio PIN_RGB_PWR_EN 17 RGB_PWR_EN
+gpio PIN_I2C_SCL 6 I2C_SCL
+gpio PIN_I2C_SDA 7 I2C_SDA
+gpio PIN_MUTE_SW_DET 2 MUTE_SW_DET
+gpio PIN_KEY_ADC_3CH 42 KEY_USER
+
+# Hardware Constraints
+constraint diff_pair USB_DP USB_DM 90.0
+constraint edge_connector J2 BOTTOM 0.0

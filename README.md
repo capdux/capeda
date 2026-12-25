@@ -1,32 +1,43 @@
 # CapEDA (`eda.capdux.app`)
 
-[中文文档](README_zh.md) | [Architecture Design](DESIGN.md) | [Roadmap & Rules](GEMINI.md)
+[中文文档](README_zh.md) | [Performance Benchmark](doc/BENCHMARK.md) | [Voice Puck S31 Spec](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [CapHost S76 Spec](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md)
 
-**AI-Native Headless Electronic Design Automation (EDA) + 3D Enclosure + Paid Expert Review + Verified Group Buy Platform**, built in pure **CP** on **Capdux Container** (`Dux` runtime), powered by headless **KiCad C++** (`.so` isolated OS worker pool) and ultra-lightweight pure-Rust **Sculta** 3D/STEP engine.
+**AI-Native Headless Electronic Design Automation (EDA) + Pure-Rust 3D Enclosure + Paid Expert Review + Verified Group Buy Platform**, built in pure **CP** on **Capdux Container** (`Dux` runtime), powered by headless **KiCad 11** (isolated OS worker pool) and ultra-lightweight pure-Rust **Sculta** 3D/STEP engine.
 
-## Why CapEDA?
+## Production Flagship Hardware (Live on [`eda.capdux.app`](https://eda.capdux.app))
 
-- **Headless & Ultra-Light**: Strips wxWidgets GUI and heavy OpenCASCADE 3D from KiCad into an isolated OS Worker Pool (~30–100 MB USS/worker, 0 MB idle, crash-proof under Capdux Container supervision).
-- **10 MB 3D & Enclosure Engine**: Uses pure-Rust **Sculta** (~1.7 MB binary, 6–14 MB RAM, 15 ms cold start) to generate PCB 3D assemblies, matching enclosures (`.step`/`.3mf`/`.stl`/`.glb`), and headless multi-angle `.png` renders for multimodal AI self-inspection.
-- **Anti-Hallucination Code-as-Circuit**: AI never invents chip pinouts—it composes verified `@eda/*` hardware blocks backed by curated SQLite registries (KiCad + Espressif + JLCPCB/LCSC) and runs automated ERC/DRC self-healing loops.
-- **Software-Hardware Sync**: Outputs manufacturing-ready **Gerber + BOM + CPL** (JLCPCB-ready), matching **3D enclosure**, and synchronized firmware **`board_pins.h`**.
-- **Human-in-the-Loop Expert Review & Group Buy**: Integrates with **CapGit** (default private / one-click open-source with `CERN-OHL v2` / `CC-BY-NC-SA`) and **`capdux.org`** (`public` / `private` / `paid` hardware blocks), offering affordable senior engineer design reviews and verified DIY kit Group Buys.
+1. **Flagship #1 — `Voice Puck S31`**: Ø76×39 mm CNC 6063 anodized aluminum tube + PA12 RF dome, dual Ø68 mm 4-layer circular PCBs (`ESP32-S31-WROOM-3U`, `ES7210` + `ES8311` + `NS4150`, 3-mic 120° array, 6× WS2812B DOA ring, screwless capacitive `VOL-`/`VOL+` touch springs). Both boards pass real KiCad 11 **`ERC = 0 (0 func warn) / DRC = 0 / Unconnected = 0 / Free 90° = 0`**.
+2. **Flagship #2 — `CapHost S76 Pocket`**: 84×84×28 mm R12 fanless 0 dBA CNC aluminum unibody + PA12 skylight, 76×76 mm 8 mm-chamfered 4-layer `RK3576` SOM carrier (`2×` 24-pin USB 3.2 Gen1 Type-C, `CH224K` 12V PD Sink, `TPS54302` 5V/3A buck, 4-lane Mini-HDMI 2.1, `M.2 2242` NVMe, `RTL8852BS` Wi-Fi 6 / BT 5.4, `HYM8563` RTC). Passes real KiCad 11 **`ERC = 0 (0 func warn) / DRC = 0 / Unconnected = 0 / Free 90° = 0`** + **7/7 IPC-2152 power rails PASS**.
+
+## Key Capabilities
+
+- **Headless & Ultra-Light**: Strips wxWidgets GUI, OpenCASCADE 3D, and ngspice from KiCad 11 into an isolated OS Worker Pool (~38 MB USS/worker, 0 MB idle, crash-proof under Capdux Container supervision, cleanly isolating GPL-3.0).
+- **1.26 MB (`zstd`) Pure-Rust 3D Engine**: Uses pure-Rust **Sculta** (zero GPU) to generate watertight PCB 3D assemblies, split factory CNC/MJF/SLA `.step`/`.3mf`/`.glb` parts, and 4-view `.png` renders for visual inspection.
+- **Anti-Hallucination Code-as-Circuit + 45° Multilayer Router**: AI composes verified `@eda/*` hardware blocks backed by real JLCPCB/LCSC & Espressif footprints, routes 100% 45°-chamfered multilayer copper with Clipper2 `In1.Cu` GND fills, and audits High-Speed SI differential-pair skew & IPC-2152 power widths.
+- **One-Command Turnkey Manufacturing (`capeda build`)**: Emits JLCPCB **Gerber + Drill + BOM + rotation-calibrated CPL**, synchronized C99/ESP-IDF **`board_pins.h`**, **`SI_AUDIT.md`**, and a cryptographic SHA-256 **`MANUFACTURING_MANIFEST.json`**.
 
 ## Quick Start
 
 ```bash
-# Static Strict-RAII gate check
+# Build native capeda CLI (v0.9.0)
+/root/.cap/bin/cap build
+
+# Environment health check
+./bin/capeda doctor
+
+# One-command turnkey JLCPCB build (KiCad 11 ERC/DRC + Gerbers + BOM/CPL + SI Audit + SHA-256)
+./bin/capeda build oss/examples/voice-puck-s31/voice_puck_mic.ceda temp/out
+
+# High-Speed SI / Diff-Pair / IPC-2152 Power Width Audit on any KiCad 8/9/11 PCB
+./bin/capeda audit temp/caphost-s76/carrier/board.kicad_pcb
+
+# Static Strict-RAII gate & full 16-suite parallel tests (0 bytes leaked)
 /root/.cap/bin/cpc brief --strict-raii src/main.cp
-
-# Run parallel CP tests
 /root/.cap/bin/cap test -m --jobs 4
-
-# Run CLI
-/root/.cap/bin/cap src/main.cp
 ```
 
 ## License (Open-Core)
 
-- Open-Source Core (`oss/`): Pure-CP DSL/CLI under `MIT`; isolated KiCad/Sculta/FreeRouting worker bridges under `GPL-3.0`; official `@eda/*` hardware blocks under `CERN-OHL-W-2.0`.
+- Open-Source Core (`oss/` & core engine): Pure-CP DSL/CLI/SI Auditor under `MIT`; isolated KiCad/Sculta/FreeRouting worker bridges under `GPL-3.0`; official `@eda/*` hardware blocks under `CERN-OHL-W-2.0`.
 - Cloud Commercial Platform (`cloud/`): Proprietary (`eda.capdux.app` multi-tenant SaaS, AI pitfall rulebase, paid expert review dispatch, Group Buy & private registry billing).
 - User hardware projects created on CapEDA support `CERN-OHL-P/W/S-2.0`, `CC-BY-NC-SA-4.0`, and Private Commercial licenses.

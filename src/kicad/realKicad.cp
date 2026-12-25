@@ -20,6 +20,8 @@ pub err RealKicadError {
 pub struct RealKicadCheckResult {
     pub error_count: u32,
     pub warning_count: u32,
+    /// Functional schematic/PCB warnings excluding headless missing-global-symbol-table `lib_symbol_issues`.
+    pub functional_warning_count: u32,
     pub unconnected_count: u32,
     pub report_json: OwnedBytes,
 
@@ -103,9 +105,12 @@ pub fn runRealKicadErc(alloc: std.mem.Allocator, sch_path: []const u8, out_json_
     let json = readFileOwned(alloc, out_json_path) catch return RealKicadError.IoError;
     const errs = countSubstr(json.asSlice(), "\"severity\": \"error\"");
     const warns = countSubstr(json.asSlice(), "\"severity\": \"warning\"");
+    const lib_warns = countSubstr(json.asSlice(), "\"type\": \"lib_symbol_issues\"");
+    const func_warns = if (warns > lib_warns) warns - lib_warns else 0;
     return RealKicadCheckResult{
         error_count: errs,
         warning_count: warns,
+        functional_warning_count: func_warns,
         unconnected_count: 0,
         report_json: json,
     };
@@ -118,7 +123,7 @@ pub fn runRealKicadDrc(alloc: std.mem.Allocator, pcb_path: []const u8, out_json_
 
     let cmd = OwnedBytes.init(alloc);
     defer cmd.~init();
-    cmd.appendFmt("LD_LIBRARY_PATH='bin/kicad-headless' '{s}' pcb drc --format json -o '{s}' '{s}' 2>&1", .{ cli, out_json_path, pcb_path }) catch return RealKicadError.OutOfMemory;
+    cmd.appendFmt("LD_LIBRARY_PATH='bin/kicad-headless' '{s}' pcb drc --format json --refill-zones --save-board -o '{s}' '{s}' 2>&1", .{ cli, out_json_path, pcb_path }) catch return RealKicadError.OutOfMemory;
     cmd.appendByte(0) catch return RealKicadError.OutOfMemory;
 
     let log = execShellCapture(alloc, cmd.asSlice())?;
@@ -132,6 +137,7 @@ pub fn runRealKicadDrc(alloc: std.mem.Allocator, pcb_path: []const u8, out_json_
     return RealKicadCheckResult{
         error_count: errs,
         warning_count: warns,
+        functional_warning_count: warns,
         unconnected_count: unconn,
         report_json: json,
     };
@@ -148,7 +154,7 @@ pub fn runRealKicadExportManufacturing(alloc: std.mem.Allocator, pcb_path: []con
     let cmd = OwnedBytes.init(alloc);
     defer cmd.~init();
     cmd.appendFmt(
-        "LD_LIBRARY_PATH='bin/kicad-headless' '{s}' pcb export gerbers -o '{s}' '{s}' 2>&1 && LD_LIBRARY_PATH='bin/kicad-headless' '{s}' pcb export drill -o '{s}' '{s}' 2>&1",
+        "LD_LIBRARY_PATH='bin/kicad-headless' '{s}' pcb export gerbers --check-zones -o '{s}' '{s}' 2>&1 && LD_LIBRARY_PATH='bin/kicad-headless' '{s}' pcb export drill -o '{s}' '{s}' 2>&1",
         .{ cli, out_dir, pcb_path, cli, out_dir, pcb_path },
     ) catch return RealKicadError.OutOfMemory;
     cmd.appendByte(0) catch return RealKicadError.OutOfMemory;

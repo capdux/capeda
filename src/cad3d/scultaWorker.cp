@@ -107,7 +107,7 @@ pub fn runScultaEval(
 fn runScultaCmd3(alloc: std.mem.Allocator, bin: []const u8, out_path: []const u8, png_path: []const u8, script_path: []const u8): OwnedBytes!ScultaWorkerError {
     let cmd = OwnedBytes.init(alloc);
     defer cmd.~init();
-    cmd.appendFmt("'{s}' eval --strict --unit mm --out '{s}' --render '{s}' '{s}' 2>&1", .{ bin, out_path, png_path, script_path }) catch return ScultaWorkerError.OutOfMemory;
+    cmd.appendFmt("'{s}' eval --strict --scene --aa --unit mm --out '{s}' --render '{s}' '{s}' 2>&1", .{ bin, out_path, png_path, script_path }) catch return ScultaWorkerError.OutOfMemory;
     cmd.appendByte(0) catch return ScultaWorkerError.OutOfMemory;
 
     let captured = OwnedBytes.init(alloc);
@@ -119,7 +119,7 @@ fn runScultaCmd3(alloc: std.mem.Allocator, bin: []const u8, out_path: []const u8
 fn runScultaCmd2(alloc: std.mem.Allocator, bin: []const u8, out_path: []const u8, script_path: []const u8): OwnedBytes!ScultaWorkerError {
     let cmd = OwnedBytes.init(alloc);
     defer cmd.~init();
-    cmd.appendFmt("'{s}' eval --strict --unit mm --out '{s}' '{s}' 2>&1", .{ bin, out_path, script_path }) catch return ScultaWorkerError.OutOfMemory;
+    cmd.appendFmt("'{s}' eval --strict --scene --unit mm --out '{s}' '{s}' 2>&1", .{ bin, out_path, script_path }) catch return ScultaWorkerError.OutOfMemory;
     cmd.appendByte(0) catch return ScultaWorkerError.OutOfMemory;
 
     let captured = OwnedBytes.init(alloc);
