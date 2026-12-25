@@ -1,7 +1,7 @@
 // src/mcp/server.cp
 // Native Model Context Protocol (MCP / JSON-RPC 2.0) Headless Hardware Design Server.
 // Exposes CapEDA's real deterministic hardware synthesis, KiCad 11 ERC/DRC, 45-deg router,
-// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 5 callable MCP tools
+// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 20 callable MCP tools
 // for CapClaw and external AI coding agents over stdio (`capeda mcp`) or HTTP.
 // 100% Strict-RAII compliant (zero raw manual heap allocations).
 
@@ -28,6 +28,7 @@ import { certifyCedaProduction } from "../mfg/certify.cp";
 import { generateCedaBringupPlan } from "../mfg/bringupPlan.cp";
 import { auditCedaSupplyResilience } from "../mfg/altParts.cp";
 import { computeCedaPanelPlan } from "../mfg/panelize.cp";
+import { verifyTurnkeyBundle } from "../mfg/bundleVerify.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
@@ -189,7 +190,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_emc_precheck\",\"description\":\"Run 7-point FCC Part 15 / CE RED / SRRC EMC & ESD pre-compliance audit (solid GND plane, TVS/ESD diodes, decoupling ratio, buck EMI loop, RF keepout)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_bom_alternates\",\"description\":\"Audit supply-chain resilience and resolve verified pin-to-pin JLCPCB/LCSC secondary AVL alternates for every BOM part\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_panelize_smt\",\"description\":\"Compute optimal JLCPCB SMT array panelization (<=250x250mm, Tab-Route Mouse-Bites vs zero-kerf V-Score, 5mm tooling rails, fiducials & stencil size)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_export_svg\",\"description\":\"Render a zero-dependency vector SVG PCB blueprint (Edge.Cuts, F.Cu/B.Cu/In2.Cu, ENIG pads, drill vias & HUD) from any KiCad 8/9/11 .kicad_pcb\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"out_svg\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\",\"out_svg\"]}}}}" ++
+            "{{\"name\":\"eda_export_svg\",\"description\":\"Render a zero-dependency vector SVG PCB blueprint (Edge.Cuts, F.Cu/B.Cu/In2.Cu, ENIG pads, drill vias & HUD) from any KiCad 8/9/11 .kicad_pcb\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"out_svg\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\",\"out_svg\"]}}}}," ++
+            "{{\"name\":\"eda_verify_bundle\",\"description\":\"Independently re-hash every artifact in MANUFACTURING_MANIFEST.json via SHA-256 and verify 4-layer Gerbers + ERC=0/DRC=0 before JLCPCB upload\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"bundle_dir\":{{\"type\":\"string\"}}}},\"required\":[\"bundle_dir\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -543,6 +545,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             let mb = OwnedBytes.init(alloc); defer mb.~init();
             mb.appendFmt("{{\"ok\":true,\"out_svg\":\"{s}\",\"bytes\":{d},\"pads\":{d},\"segments\":{d},\"vias\":{d}}}", .{ op.asSlice(), st.svg.length(), st.pad_count, st.segment_count, st.via_count }) catch return McpError.OutOfMemory;
             return wrapToolTextResult(alloc, id_tok, mb.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_verify_bundle")) {
+            let b_opt = extractJsonString(alloc, req_line, "bundle_dir");
+            if (b_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing bundle_dir\"}", true);
+            let bd = b_opt ?? OwnedBytes.init(alloc);
+            defer bd.~init();
+            let rep = verifyTurnkeyBundle(alloc, bd.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"manifest_missing\"}", true);
+            };
+            defer rep.~init();
+            let js = rep.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), !rep.all_valid);
         }
 
         * = contains(tname, "eda_");

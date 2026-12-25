@@ -76,10 +76,13 @@
 # 零依赖纯 CP 将任意 KiCad 8/9/11 .kicad_pcb 渲染为高清矢量 SVG 蓝图（供 PR/卡片/文档嵌入）
 ./bin/capeda svg temp/caphost-s76/carrier/board.kicad_pcb temp/caphost_s76_blueprint.svg
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（19 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
+# 发厂前独立复算全部 19 份量产产物 SHA-256 摘要并核查 4 层 Gerber/钻孔防篡改
+./bin/capeda verify-bundle temp/verify-bundle-cli
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（20 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 32 套件并行回归（0 字节泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 33 套件并行回归（0 字节泄漏）
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

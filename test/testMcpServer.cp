@@ -33,7 +33,7 @@ test("1. MCP JSON-RPC 2.0 Lifecycle, Tool Catalog & Real Hardware Tool Execution
         defer r_ping.~init();
         expect_eq(has(r_ping.asSlice(), "\"id\":\"p1\""), true);
 
-        // 4. tools/list -> exposes all 15 live hardware tools
+        // 4. tools/list -> exposes all 20 live hardware tools
         let r_list = handleMcpJsonRpc(alloc, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}")?;
         defer r_list.~init();
         expect_eq(has(r_list.asSlice(), "eda_list_blocks"), true);
@@ -46,6 +46,11 @@ test("1. MCP JSON-RPC 2.0 Lifecycle, Tool Catalog & Real Hardware Tool Execution
         expect_eq(has(r_list.asSlice(), "eda_synthesize_ceda"), true);
         expect_eq(has(r_list.asSlice(), "eda_bringup_plan"), true);
         expect_eq(has(r_list.asSlice(), "eda_export_firmware"), true);
+        expect_eq(has(r_list.asSlice(), "eda_emc_precheck"), true);
+        expect_eq(has(r_list.asSlice(), "eda_bom_alternates"), true);
+        expect_eq(has(r_list.asSlice(), "eda_panelize_smt"), true);
+        expect_eq(has(r_list.asSlice(), "eda_export_svg"), true);
+        expect_eq(has(r_list.asSlice(), "eda_verify_bundle"), true);
 
         // 5. tools/call -> eda_list_blocks
         let r_blocks = handleMcpJsonRpc(alloc, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"eda_list_blocks\",\"arguments\":{}}}")?;

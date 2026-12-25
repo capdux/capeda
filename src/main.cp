@@ -26,6 +26,7 @@ import { certifyCedaProduction } from "./mfg/certify.cp";
 import { generateCedaBringupPlan } from "./mfg/bringupPlan.cp";
 import { auditCedaSupplyResilience } from "./mfg/altParts.cp";
 import { computeCedaPanelPlan } from "./mfg/panelize.cp";
+import { verifyTurnkeyBundle } from "./mfg/bundleVerify.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -211,6 +212,7 @@ fn printUsage() {
     printOut("  capeda alternates <file.ceda>         (Supply-chain AVL & pin-to-pin LCSC alternates)");
     printOut("  capeda panelize <file.ceda> [qty]     (JLCPCB SMT array panelizer: V-Score vs Tab-Route)");
     printOut("  capeda svg <board.pcb> [out.svg]      (Zero-dep pure-CP PCB vector SVG blueprint)");
+    printOut("  capeda verify-bundle <out_dir>        (Cryptographic SHA-256 turnkey bundle & Gerber verifier)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -657,6 +659,25 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc) catch {
             printOut("Error: failed to format block check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "verify-bundle")) {
+        const bdir = it.next() ?? "";
+        if (bdir.len == 0) {
+            printOut("Error: capeda verify-bundle <out_dir>");
+            return;
+        }
+        let rep = verifyTurnkeyBundle(alloc, bdir) catch {
+            printOut("Error: MANUFACTURING_MANIFEST.json missing or unreadable");
+            return;
+        };
+        defer rep.~init();
+        let md = rep.toMarkdown(alloc) catch {
+            printOut("Error: failed to format bundle verification report");
             return;
         };
         defer md.~init();

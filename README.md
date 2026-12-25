@@ -76,10 +76,13 @@
 # Render zero-dependency pure-CP vector SVG PCB blueprint from any KiCad 8/9/11 .kicad_pcb
 ./bin/capeda svg temp/caphost-s76/carrier/board.kicad_pcb temp/caphost_s76_blueprint.svg
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (19 live hardware tools) for CapClaw / Claude Code / AI agents
+# Cryptographically verify SHA-256 integrity of all 19 turnkey factory files + 4L Gerbers before JLCPCB upload
+./bin/capeda verify-bundle temp/verify-bundle-cli
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (20 live hardware tools) for CapClaw / Claude Code / AI agents
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 32-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 33-suite parallel tests (0 bytes leaked)
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```
