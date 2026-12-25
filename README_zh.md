@@ -112,10 +112,13 @@
 # 一键生成 RK3576 Linux ARM64 Bash 或 ESP-IDF C99 I2C 板级产测自检脚本
 ./bin/capeda diag-script oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（31 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 导出单文件零依赖离线交互式 HTML BOM（ibom.html，支持 LCSC 搜索、焊接打卡与实时 PCB 定位高亮）
+./bin/capeda ibom oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/caphost_s76_ibom.html
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（32 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（102 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、31 工具 MCP E2E & 46 套件全绿
+# 全仓 4 重质量门禁（104 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、32 工具 MCP E2E & 47 套件全绿
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

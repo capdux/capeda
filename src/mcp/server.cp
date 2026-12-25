@@ -40,6 +40,7 @@ import { generateCedaCompliance } from "../mfg/compliance.cp";
 import { analyzeCedaReflow } from "../mfg/reflowProfile.cp";
 import { computeCedaLogistics } from "../mfg/logistics.cp";
 import { generateCedaExecutiveDossier } from "../mfg/dossier.cp";
+import { generateCedaIbom } from "../mfg/ibomExport.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
@@ -213,7 +214,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_weight_logistics\",\"description\":\"Compute physical FR-4 + CNC aluminum enclosure mass, retail ESD box gross weight, 20-unit export carton weight & domestic/global Group-Buy freight from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_battery_life\",\"description\":\"Estimate continuous/mixed battery runtime, deep-sleep standby days, 0-80% fast charge minutes & 24/7 annual electricity cost from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_executive_dossier\",\"description\":\"Orchestrate 8 CapEDA engines in <15ms to emit a unified 1-page Executive Hardware Dossier (Thermal, PDN, MTBF, BOM/Panel, Reflow FPY, Mass/Shipping & Compliance) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_diag_script\",\"description\":\"Generate runnable board-exact on-device factory bring-up self-test scripts (Linux ARM64 bash i2cdetect/lspci or ESP-IDF C99 I2C probe) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_diag_script\",\"description\":\"Generate runnable board-exact on-device factory bring-up self-test scripts (Linux ARM64 bash i2cdetect/lspci or ESP-IDF C99 I2C probe) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_export_ibom\",\"description\":\"Generate a zero-dependency single-file Interactive HTML BOM (ibom.html) with searchable LCSC table, persistent soldering checklist & live SVG PCB highlight from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -234,8 +236,9 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
                 "{\"ok\":true,\"blocks\":[" ++
                 "\"@eda/esp32-s3-core\",\"@eda/typec-lipo-charger\",\"@eda/es8311-audio\",\"@eda/inmp441-mic\",\"@eda/max98357-amp\"," ++
                 "\"@eda/esp32-s31-core\",\"@eda/s31-audio-aec\",\"@eda/s31-power-mute\",\"@eda/s31-mic-ring-3ch\"," ++
-                "\"@eda/rk3576-som-core\",\"@eda/caphost-pd-power\",\"@eda/caphost-io-ports\",\"@eda/caphost-wireless-nvme\"" ++
-                "],\"flagships\":[\"voice-puck-s31 (100/100)\",\"caphost-s76 (96/100, 10/12 diff PASS)\"]}";
+                "\"@eda/rk3576-som-core\",\"@eda/caphost-pd-power\",\"@eda/caphost-io-ports\",\"@eda/caphost-wireless-nvme\"," ++
+                "\"@eda/capsense-env-radar\",\"@eda/capsense-rs485-oled\"" ++
+                "],\"flagships\":[\"voice-puck-s31 (100/100)\",\"caphost-s76 (96/100, 10/12 diff PASS)\",\"capsense-p1 (100/100)\"]}";
             return wrapToolTextResult(alloc, id_tok, catalog, false);
         }
 
@@ -738,6 +741,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer ds.~init();
             return wrapToolTextResult(alloc, id_tok, ds.script_code.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_export_ibom")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let ib = generateCedaIbom(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"ibom_failed\"}", true);
+            };
+            defer ib.~init();
+            let js = ib.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }
 
         * = contains(tname, "eda_");

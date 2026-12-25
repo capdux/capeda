@@ -36,6 +36,7 @@ import { generateCedaCompliance } from "./mfg/compliance.cp";
 import { analyzeCedaReflow } from "./mfg/reflowProfile.cp";
 import { computeCedaLogistics } from "./mfg/logistics.cp";
 import { generateCedaExecutiveDossier } from "./mfg/dossier.cp";
+import { generateCedaIbom } from "./mfg/ibomExport.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -713,6 +714,27 @@ fn main() {
         let md = d.toMarkdown(alloc) catch { printOut("Error: failed to format dossier"); return; };
         defer md.~init();
         printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "ibom")) {
+        const ceda_p = it.next() ?? "";
+        const out_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda ibom <file.ceda> [out.html]");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let ib = generateCedaIbom(alloc, dsl.asSlice()) catch { printOut("Error: ibom export failed"); return; };
+        defer ib.~init();
+        if (out_p.len > 0) {
+            writeFileSync(out_p, ib.html.asSlice());
+            let js = ib.toJson(alloc) catch { printOut("IBOM OK"); return; };
+            defer js.~init();
+            printOut(js.asSlice());
+        } else {
+            printOut(ib.html.asSlice());
+        }
         return;
     }
     if (std.mem.eql(u8, cmd, "battery")) {
