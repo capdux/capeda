@@ -22,6 +22,7 @@ pub enum TargetPlatform {
     Esp32S3Voice,
     Esp32S31Puck,
     Rk3576Host,
+    CapSenseP1,
 }
 
 pub struct SynthesizedDesign {
@@ -47,6 +48,7 @@ pub struct SynthesizedDesign {
             TargetPlatform.Esp32S3Voice => return "esp32-s3-voice",
             TargetPlatform.Esp32S31Puck => return "esp32-s31-puck",
             TargetPlatform.Rk3576Host => return "rk3576-mini-host",
+            TargetPlatform.CapSenseP1 => return "capsense-p1-industrial",
         }
     }
 
@@ -151,6 +153,9 @@ pub fn synthesizeCedaFromPrompt(alloc: std.mem.Allocator, prompt: []const u8): S
         hasAny(trimmed, "mini host", "mini-host", "主机", "迷你主机");
     const want_puck = hasAny(trimmed, "s31", "puck", "3-mic", "3麦") ||
         hasAny(trimmed, "360", "硬静音", "mute", "圆柱");
+    const want_sense = hasAny(trimmed, "bme688", "rs485", "rs-485", "modbus") ||
+        hasAny(trimmed, "mmwave", "radar", "雷达", "温湿度") ||
+        hasAny(trimmed, "capsense", "传感器", "sensor", "工业节点");
     const want_audio = hasAny(trimmed, "voice", "audio", "mic", "speaker") ||
         hasAny(trimmed, "语音", "麦克风", "喇叭", "功放") ||
         hasAny(trimmed, "es8311", "inmp441", "max98357", "对话");
@@ -160,6 +165,8 @@ pub fn synthesizeCedaFromPrompt(alloc: std.mem.Allocator, prompt: []const u8): S
         platform = TargetPlatform.Rk3576Host;
     } else if (want_puck) {
         platform = TargetPlatform.Esp32S31Puck;
+    } else if (want_sense) {
+        platform = TargetPlatform.CapSenseP1;
     } else if (want_audio) {
         platform = TargetPlatform.Esp32S3Voice;
     }
@@ -223,6 +230,24 @@ pub fn synthesizeCedaFromPrompt(alloc: std.mem.Allocator, prompt: []const u8): S
                 "gpio PIN_MUTE_SW_DET 2 MUTE_SW_DET\n",
             ) catch return SynthError.OutOfMemory;
             rat.appendSlice("ESP32-S31 Wi-Fi 6 circular Ø68mm 4L voice puck mainboard + ES7210/ES8311 AEC audio + DPDT hardware mic mute") catch return SynthError.OutOfMemory;
+        },
+        TargetPlatform.CapSenseP1 => {
+            bname.appendSlice("synth_capsense_p1") catch return SynthError.OutOfMemory;
+            layers = 4;
+            blocks = 4;
+            ceda.appendSlice(
+                "# Synthesized by CapEDA Natural-Language Hardware Synthesizer\n" ++
+                "board \"synth_capsense_p1\" 68.0 54.0 4\n" ++
+                "use @eda/esp32-s3-core at 34.0 14.0\n" ++
+                "use @eda/typec-lipo-charger at 34.0 50.0\n" ++
+                "use @eda/capsense-env-radar at 14.0 30.0\n" ++
+                "use @eda/capsense-rs485-oled at 54.0 30.0\n" ++
+                "gpio PIN_I2C_SDA 8 I2C_SDA\n" ++
+                "gpio PIN_I2C_SCL 9 I2C_SCL\n" ++
+                "gpio PIN_RADAR_PRESENCE 10 RADAR_PRESENCE\n" ++
+                "gpio PIN_RS485_DE 11 RS485_DE\n",
+            ) catch return SynthError.OutOfMemory;
+            rat.appendSlice("CapSense P1 4L industrial node: ESP32-S3 Wi-Fi/BLE + BME688 VOC/Env + 24GHz mmWave radar + SP3485EN RS-485 w/ SM712 ESD") catch return SynthError.OutOfMemory;
         },
         TargetPlatform.Esp32S3Voice => {
             bname.appendSlice("synth_esp32_s3_voice") catch return SynthError.OutOfMemory;

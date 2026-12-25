@@ -33,13 +33,14 @@ fn checkFilePass(alloc: std.mem.Allocator, path: []const u8): void! {
 }
 
 fn runBlockRegistryTests(alloc: std.mem.Allocator): void! {
-    expect_eq(BLOCK_CATALOG.len, 13);
+    expect_eq(BLOCK_CATALOG.len, 15);
 
-    // 1. All 4 production flagship `.ceda` designs pass 100% cleanly
+    // 1. All 5 production flagship `.ceda` designs pass 100% cleanly
     checkFilePass(alloc, "oss/examples/esp32-s3-voice-box/voice_box.ceda")?;
     checkFilePass(alloc, "oss/examples/voice-puck-s31/voice_puck_main.ceda")?;
     checkFilePass(alloc, "oss/examples/voice-puck-s31/voice_puck_mic.ceda")?;
     checkFilePass(alloc, "oss/examples/caphost-s76/caphost_s76_carrier.ceda")?;
+    checkFilePass(alloc, "oss/examples/capsense-p1/capsense_p1.ceda")?;
 
     // 2. Negative Guardrail A: Unknown / hallucinated block
     let r_unk = validateBlockComposition(alloc, "board \"bad-unk\" 60 50 4\nuse @eda/quantum-flux-mcu at 30 25\n")?;
