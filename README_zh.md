@@ -91,10 +91,13 @@
 # 预测 Telcordia SR-332 FIT 与 Arrhenius 25°C/40°C 7×24 小时 MTBF 寿命与 3 年质保备件预留
 ./bin/capeda mtbf oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（24 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 生成 OSHWA 开源硬件协议、RoHS/REACH 无铅、UN38.3 锂电空运与 FCC/CE/SRRC 模组化 RF 合规包
+./bin/capeda compliance oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（25 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、24 工具 MCP E2E & 37 套件并行回归（0 泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、25 工具 MCP E2E & 38 套件并行回归（0 泄漏）
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

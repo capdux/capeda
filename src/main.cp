@@ -30,6 +30,7 @@ import { computeCedaPanelPlan } from "./mfg/panelize.cp";
 import { verifyTurnkeyBundle } from "./mfg/bundleVerify.cp";
 import { generateCedaRfq } from "./mfg/rfqPack.cp";
 import { generateCedaTestFixture } from "./mfg/testFixture.cp";
+import { generateCedaCompliance } from "./mfg/compliance.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -221,6 +222,7 @@ fn printUsage() {
     printOut("  capeda test-plan <file.ceda>          (Production ICT Bed-of-Nails & FCT test fixture spec)");
     printOut("  capeda harness <a.ceda> <b.ceda>      (Multi-board FPC/B2B pin-to-pin & XY harness auditor)");
     printOut("  capeda mtbf <file.ceda>               (Telcordia SR-332 FIT & Arrhenius 25C/40C MTBF forecast)");
+    printOut("  capeda compliance <file.ceda>         (OSHWA, RoHS/REACH, UN38.3 battery & modular RF pack)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -667,6 +669,30 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc) catch {
             printOut("Error: failed to format block check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "compliance")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda compliance <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let cp = generateCedaCompliance(alloc, dsl.asSlice()) catch {
+            printOut("Error: failed to generate compliance pack");
+            return;
+        };
+        defer cp.~init();
+        let md = cp.toMarkdown(alloc) catch {
+            printOut("Error: failed to format compliance markdown");
             return;
         };
         defer md.~init();
