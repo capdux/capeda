@@ -14,6 +14,7 @@ import { resolveHeadlessKicadCli } from "./kicad/realKicad.cp";
 import { auditKicadPcbSi } from "./kicad/siAudit.cp";
 import { generateHardwareReviewPacket } from "./kicad/aiAdvisor.cp";
 import { diffCedaSources } from "./kicad/boardDiff.cp";
+import { analyzeCedaThermal } from "./kicad/thermalBudget.cp";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
 
@@ -185,6 +186,7 @@ fn printUsage() {
     printOut("  capeda audit <board.kicad_pcb>");
     printOut("  capeda review <board.kicad_pcb> [real_erc.json] [real_drc.json]");
     printOut("  capeda diff <base.ceda> <head.ceda>");
+    printOut("  capeda thermal <file.ceda>");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
 
@@ -351,6 +353,30 @@ fn main() {
         defer eco.~init();
         let md = eco.toMarkdown(alloc, base_p, head_p) catch {
             printOut("Error: failed to format ECO diff");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "thermal")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda thermal <file.ceda>");
+            return;
+        }
+        let dsl_b = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl_b.~init();
+        let rep = analyzeCedaThermal(alloc, dsl_b.asSlice(), 25.0) catch {
+            printOut("Error: failed to analyze thermal budget");
+            return;
+        };
+        defer rep.~init();
+        let md = rep.toMarkdown(alloc, ceda_p) catch {
+            printOut("Error: failed to format thermal report");
             return;
         };
         defer md.~init();

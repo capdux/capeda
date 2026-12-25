@@ -621,13 +621,13 @@ pub struct CircuitDesign {
         _.addComponent(c_pdvdd, "Passive:C_0402_1uF", "C52923", "1uF", "Capacitor_SMD:C_0402_1005Metric", 6.5, 61.0, 0.0, 2, true)?;
         _.addComponent(r_pd12, "Passive:R_0402_24K", "C25768", "24k", "Resistor_SMD:R_0402_1005Metric", 20.5, 58.5, 0.0, 1, true)?;
 
-        // Real Synchronous 12V->5.06V/3A Buck (TPS54302 SOT-23-6, Vref=0.596V -> 75k/10k=5.066V + BOOT 100nF!)
+        // Real Synchronous 12V->5.07V/5A Buck (TPS565201 SOT-23-6, Vref=0.768V -> 56k/10k=5.069V + BOOT 100nF, 59% peak util!)
         _.addComponent(c_12v, "Passive:C_1206_10uF", "C13585", "10uF-25V", "Capacitor_SMD:C_1206_3216Metric", 13.0, 50.0, 0.0, 12, true)?;
-        _.addComponent(u_5v, "Power:TPS54302_5V3A", "C265173", "TPS54302-5V3A", "Package_TO_SOT_SMD:SOT-23-6", 13.0, 42.5, 0.0, 240, true)?;
+        _.addComponent(u_5v, "Power:TPS565201_5V5A", "C160000", "TPS565201-5V5A", "Package_TO_SOT_SMD:SOT-23-6", 13.0, 42.5, 0.0, 290, true)?;
         _.addComponent(c_boot, "Passive:C_0402_100nF", "C1525", "100nF-BOOT", "Capacitor_SMD:C_0402_1005Metric", 6.5, 42.5, 0.0, 1, true)?;
-        _.addComponent(r_5fb1, "Passive:R_0402_75K", "C25799", "75k", "Resistor_SMD:R_0402_1005Metric", 6.5, 38.0, 0.0, 1, true)?;
+        _.addComponent(r_5fb1, "Passive:R_0402_56K", "C25796", "56k", "Resistor_SMD:R_0402_1005Metric", 6.5, 38.0, 0.0, 1, true)?;
         _.addComponent(r_5fb2, "Passive:R_0402_10K", "C25744", "10k", "Resistor_SMD:R_0402_1005Metric", 6.5, 33.5, 0.0, 1, true)?;
-        _.addComponent(l_5v, "Passive:L_4.7uH_3A", "C167220", "4.7uH-3A", "Inductor_SMD:L_4.0x4.0mm_P3.0mm", 13.5, 33.5, 0.0, 85, true)?;
+        _.addComponent(l_5v, "Passive:L_4.7uH_5A", "C167220", "4.7uH-5A", "Inductor_SMD:L_4.0x4.0mm_P3.0mm", 13.5, 33.5, 0.0, 95, true)?;
         _.addComponent(c_5v, "Passive:C_1206_10uF", "C13585", "10uF-16V", "Capacitor_SMD:C_1206_3216Metric", 13.0, 26.0, 0.0, 12, true)?;
 
         _.addComponent(u_3v3, "Power:TLV62569DBVR", "C2990944", "TLV62569-3V3", "Package_TO_SOT_SMD:SOT-23-5", 13.0, 19.0, 0.0, 110, true)?;

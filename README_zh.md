@@ -7,7 +7,7 @@
 ## 两大生产级开源标杆作品（已上线 [`eda.capdux.app`](https://eda.capdux.app)）
 
 1. **1 号作品 — `Voice Puck S31`**：Ø76×39 mm CNC 6063 阳极氧化铝管 + PA12 射频天窗顶盖，双 Ø68 mm 4 层圆形板（`ESP32-S31-WROOM-3U`、`ES7210`+`ES8311`+`NS4150`、120° 3 麦环、6 颗 WS2812B DOA 灯环、免开孔电容触摸 `VOL-`/`VOL+` 弹簧）。双板实测真机 KiCad 11 **`ERC = 0（0 功能告警）/ DRC = 0 / 0 断线 / 0 直角`**。
-2. **2 号作品 — `CapHost S76 Pocket`**：84×84×28 mm R12 零风扇 0 dBA CNC 一体铝壳 + PA12 双天线天窗，76×76 mm 8 mm 切角 4 层 `RK3576` 核心板载板（双 24 脚 USB 3.2 Gen1 Type-C、`CH224K` 12V PD Sink、`TPS54302` 5V/3A 同步降压、完整 4 通道 Mini-HDMI 2.1、`M.2 2242` NVMe、`RTL8852BS` Wi-Fi 6 / BT 5.4、`HYM8563` RTC）。实测真机 KiCad 11 **`ERC = 0（0 功能告警）/ DRC = 0 / 0 断线 / 0 直角`** + **7/7 IPC-2152 电源轨 100% PASS**。
+2. **2 号作品 — `CapHost S76 Pocket`**：84×84×28 mm R12 零风扇 0 dBA CNC 一体铝壳 + PA12 双天线天窗，76×76 mm 8 mm 切角 4 层 `RK3576` 核心板载板（双 24 脚 USB 3.2 Gen1 Type-C、`CH224K` 12V PD Sink、`TPS565201` 5V/5A 同步降压、完整 4 通道 Mini-HDMI 2.1、`M.2 2242` NVMe、`RTL8852BS` Wi-Fi 6 / BT 5.4、`HYM8563` RTC）。实测真机 KiCad 11 **`ERC = 0（0 功能告警）/ DRC = 0 / 0 断线 / 0 直角`** + **7/7 IPC-2152 电源轨 100% PASS** + **IEC 62368-1 无风扇铝壳稳态 41.7 °C PASS**。
 
 ## 核心亮点
 
@@ -37,10 +37,13 @@
 # 语义级硬件 ECO 变更对比（BOM 增删改/成本差、网表、固件 GPIO 影响与板框变更）
 ./bin/capeda diff base.ceda head.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（6 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
+# 电源树稳压器电流余量与无风扇铝壳稳态散热结温校核（IEC 62368-1 <= 48 °C）
+./bin/capeda thermal oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（7 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 19 套件并行回归（0 字节泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 20 套件并行回归（0 字节泄漏）
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

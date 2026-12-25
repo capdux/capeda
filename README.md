@@ -7,7 +7,7 @@
 ## Production Flagship Hardware (Live on [`eda.capdux.app`](https://eda.capdux.app))
 
 1. **Flagship #1 — `Voice Puck S31`**: Ø76×39 mm CNC 6063 anodized aluminum tube + PA12 RF dome, dual Ø68 mm 4-layer circular PCBs (`ESP32-S31-WROOM-3U`, `ES7210` + `ES8311` + `NS4150`, 3-mic 120° array, 6× WS2812B DOA ring, screwless capacitive `VOL-`/`VOL+` touch springs). Both boards pass real KiCad 11 **`ERC = 0 (0 func warn) / DRC = 0 / Unconnected = 0 / Free 90° = 0`**.
-2. **Flagship #2 — `CapHost S76 Pocket`**: 84×84×28 mm R12 fanless 0 dBA CNC aluminum unibody + PA12 skylight, 76×76 mm 8 mm-chamfered 4-layer `RK3576` SOM carrier (`2×` 24-pin USB 3.2 Gen1 Type-C, `CH224K` 12V PD Sink, `TPS54302` 5V/3A buck, 4-lane Mini-HDMI 2.1, `M.2 2242` NVMe, `RTL8852BS` Wi-Fi 6 / BT 5.4, `HYM8563` RTC). Passes real KiCad 11 **`ERC = 0 (0 func warn) / DRC = 0 / Unconnected = 0 / Free 90° = 0`** + **7/7 IPC-2152 power rails PASS**.
+2. **Flagship #2 — `CapHost S76 Pocket`**: 84×84×28 mm R12 fanless 0 dBA CNC aluminum unibody + PA12 skylight, 76×76 mm 8 mm-chamfered 4-layer `RK3576` SOM carrier (`2×` 24-pin USB 3.2 Gen1 Type-C, `CH224K` 12V PD Sink, `TPS565201` 5V/5A sync buck, 4-lane Mini-HDMI 2.1, `M.2 2242` NVMe, `RTL8852BS` Wi-Fi 6 / BT 5.4, `HYM8563` RTC). Passes real KiCad 11 **`ERC = 0 (0 func warn) / DRC = 0 / Unconnected = 0 / Free 90° = 0`** + **7/7 IPC-2152 power rails PASS** + **IEC 62368-1 passive thermal PASS (41.7 °C case)**.
 
 ## Key Capabilities
 
@@ -37,10 +37,13 @@
 # Semantic Hardware ECO Diff (BOM/Cost, Netlist, Firmware GPIO & Outline changes)
 ./bin/capeda diff base.ceda head.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (6 live hardware tools) for CapClaw / Claude Code / AI agents
+# Power-Tree Regulator Margin & Passive CNC Aluminum Thermal Audit (IEC 62368-1 <= 48 C)
+./bin/capeda thermal oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (7 live hardware tools) for CapClaw / Claude Code / AI agents
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 19-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 20-suite parallel tests (0 bytes leaked)
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

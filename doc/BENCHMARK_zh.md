@@ -2,7 +2,7 @@
 
 > **平台域名**：`eda.capdux.app` ｜ **运行时底座**：CP 语言 + Capdux 容器（`Dux` 编排）+ 独立 OS Worker 进程池 + 无头 KiCad 11 + 纯 Rust Sculta 3D 引擎  
 > **1 号标杆作品**：`Voice Puck S31`（Ø76×39 mm CNC 6063 铝管 + PA12 透波顶盖，双 Ø68 mm 4 层圆形板：ESP32-S31-WROOM-3U + 120° 3 麦环 + 无开孔电容触摸 `VOL+/-`）  
-> **2 号标杆作品**：`CapHost S76 Pocket`（84×84×28 mm R12 无风扇 0 dBA CNC 铝壳 + PA12 RF 天窗，76×76 mm 8 mm 切角 4 层 RK3576 核心板载板：双 24P USB 3.2 Type-C、CH224K 12V PD、TPS54302 5V/3A、4 通道 Mini-HDMI 2.1、M.2 2242 NVMe、Wi-Fi 6 / BT 5.4）
+> **2 号标杆作品**：`CapHost S76 Pocket`（84×84×28 mm R12 无风扇 0 dBA CNC 铝壳 + PA12 RF 天窗，76×76 mm 8 mm 切角 4 层 RK3576 核心板载板：双 24P USB 3.2 Type-C、CH224K 12V PD、TPS565201 5V/5A、4 通道 Mini-HDMI 2.1、M.2 2242 NVMe、Wi-Fi 6 / BT 5.4）
 
 ---
 
@@ -35,8 +35,8 @@
 
 Linux x86_64 下运行 `cap test -m --jobs 4`（启用 `DebugAllocator` 内存泄漏检测）：
 
-- **测试套件**：**19 / 19 全部 PASS**（Stage 0–7、P0–P3、Voice Puck S31、CapHost S76、CapChat Bridge v1、高速 SI 审计与一键打包、AI DFM 顾问与 45° 蛇形等长调谐、原生 MCP JSON-RPC 2.0 服务、语义硬件 ECO 变更引擎）
-- **内存安全**：全仓 19 套件 **0 字节内存泄漏**
+- **测试套件**：**20 / 20 全部 PASS**（Stage 0–7、P0–P3、Voice Puck S31、CapHost S76、CapChat Bridge v1、高速 SI 审计与一键打包、AI DFM 顾问与 45° 蛇形等长调谐、原生 MCP JSON-RPC 2.0 服务、语义硬件 ECO 变更引擎、电源树与无风扇铝壳散热审计）
+- **内存安全**：全仓 20 套件 **0 字节内存泄漏**
 - **Strict-RAII 静态门禁**：**100% PASS**（`raw_alloc: 0`、`zig_unmanaged: 0`、`var: 0`、`anyopaque: 0`）
 - **模块化文件行数规范**：**全仓 100% `.cp` 文件严格 ≤ 1,500 行**
 - **Open-Core 开源脱敏门禁（`scripts/export_oss.py`）**：**0 泄漏、0 越界私有路径、0 违禁底层术语**

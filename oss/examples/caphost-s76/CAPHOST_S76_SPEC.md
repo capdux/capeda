@@ -41,7 +41,7 @@
 
 | 背面接口 / 板载模块 | RK3576 原生总线 | 关键器件与保护设计 | 功能定位 |
 | :--- | :--- | :--- | :--- |
-| **`J_PD`：USB-C 供电专口** | 独立供电输入（非数据） | **`CH224K`（ESSOP-10）** PD 12V/3A 诱骗（`1kΩ+1µF` VDD 限流、`24kΩ` `CFG1=12V`、无外部冲突 5.1k）+ **`TPS54302` 同步 12V→5.06V/3A Buck**（`BOOT 100nF` + `75k/10k` FB）+ `TLV62569` 3.3V/2A Buck | 通用 36W GaN 供电，94% 同步效率低发热，留足 15W 外设余量 |
+| **`J_PD`：USB-C 供电专口** | 独立供电输入（非数据） | **`CH224K`（ESSOP-10）** PD 12V/3A 诱骗（`1kΩ+1µF` VDD 限流、`24kΩ` `CFG1=12V`、无外部冲突 5.1k）+ **`TPS565201` 同步 12V→5.07V/5A Buck**（`BOOT 100nF` + `56k/10k` FB，峰值负载率 59% PASS）+ `TLV62569` 3.3V/2A Buck | 通用 36W GaN 供电，5A 高余量同步效率低发热，全负载不触发过流保护 |
 | **`J_HUB`：USB-C 3.0 扩展坞口** | 独立 `USB3_OTG0 / DP 1.4` | **真 24-Pin USB 3.2 Gen1 Type-C**（`A2/A3 TX1` 串 `100nF` AC 耦合电容 + `B11/B10 RX1` + `DP/DM` + `22kΩ Rp`）+ `USBLC6` ESD + `TPS2553` `2.0A` 限流 | 接 USB 3.0 拓展坞（移动硬盘/键鼠/可选千兆网口）；出差支持 DP Alt Mode；兼做 MaskROM 刷机口 |
 | **`J_CAM`：USB-C 3.0 摄像头口** | `Combo PHY 1 (USB 3.0)` | **真 24-Pin USB 3.2 Gen1 Type-C**（`A2/A3 TX1` 串 `100nF` AC 耦合电容 + `B11/B10 RX1` + `DP/DM` + `22kΩ Rp`）+ `USBLC6` ESD + `TPS2553` `1.5A` 限流 | **独立 USB 控制器硬件隔离**，外接移动硬盘满速读写时视频会议摄像头绝不掉帧 |
 | **`J_HDMI`：Mini-HDMI 2.1** | 独立 `HDMI 2.1 TX PHY` | **完整 4 对 TMDS 差分（`TX0/TX1/TX2/TXC`）+ `DDC_SCL/SDA` + `CEC` + `HPD`** + `1N5819W` 5V 防倒灌肖特基 + ESD | 4K@60/120Hz 直连客厅/酒店电视，彻底杜绝电视 5V 反灌 |

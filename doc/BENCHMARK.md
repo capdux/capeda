@@ -2,7 +2,7 @@
 
 > **Platform**: `eda.capdux.app` ｜ **Runtime**: CP Language + Capdux Container (`Dux` Orchestration) + Isolated OS Worker Pools + Headless KiCad 11 + Pure-Rust Sculta 3D  
 > **Flagship #1**: `Voice Puck S31` (Ø76×39 mm CNC 6063 Al tube + PA12 RF dome, dual Ø68 mm 4-layer circular PCBs: ESP32-S31-WROOM-3U + 3-Mic 120° Ring + Capacitive `VOL+/-` touch)  
-> **Flagship #2**: `CapHost S76 Pocket` (84×84×28 mm R12 fanless 0 dBA CNC Al unibody + PA12 skylight, 76×76 mm 8 mm-chamfered 4-layer RK3576 SOM carrier: 2× 24P USB 3.2 Type-C, CH224K 12V PD, TPS54302 5V/3A, 4-lane Mini-HDMI 2.1, M.2 2242 NVMe, Wi-Fi 6 / BT 5.4)
+> **Flagship #2**: `CapHost S76 Pocket` (84×84×28 mm R12 fanless 0 dBA CNC Al unibody + PA12 skylight, 76×76 mm 8 mm-chamfered 4-layer RK3576 SOM carrier: 2× 24P USB 3.2 Type-C, CH224K 12V PD, TPS565201 5V/5A, 4-lane Mini-HDMI 2.1, M.2 2242 NVMe, Wi-Fi 6 / BT 5.4)
 
 ---
 
@@ -35,8 +35,8 @@ All three flagship production boards pass **real headless KiCad 11.0.0** (`kicad
 
 All measurements recorded on Linux x86_64 via `cap test -m --jobs 4` with `DebugAllocator` leak detection enabled:
 
-- **Test Suites**: **19 / 19 PASSED** (Stage 0–7, P0–P3, Voice Puck S31, CapHost S76, CapChat Bridge v1, High-Speed SI Auditor & Packager, AI DFM Advisor & 45° Meander Tuner, Native MCP JSON-RPC 2.0 Server, Semantic Hardware ECO Diff)
-- **Memory Safety**: **0 bytes leaked** across all 19 suites
+- **Test Suites**: **20 / 20 PASSED** (Stage 0–7, P0–P3, Voice Puck S31, CapHost S76, CapChat Bridge v1, High-Speed SI Auditor & Packager, AI DFM Advisor & 45° Meander Tuner, Native MCP JSON-RPC 2.0 Server, Semantic Hardware ECO Diff, Power-Tree & Passive Thermal Analyzer)
+- **Memory Safety**: **0 bytes leaked** across all 20 suites
 - **Strict-RAII Static Gate**: **100% PASS** (`raw_alloc: 0`, `zig_unmanaged: 0`, `var: 0`, `anyopaque: 0`)
 - **Modularity Discipline**: **100% of `.cp` source files ≤ 1,500 lines**
 - **Open-Core Hygiene Gate (`scripts/export_oss.py`)**: **0 leaks, 0 forbidden paths, 0 internal runtime terms**

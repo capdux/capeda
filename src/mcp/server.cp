@@ -14,6 +14,7 @@ import { readFileOwned } from "../kicad/partStore.cp";
 import { auditKicadPcbSi } from "../kicad/siAudit.cp";
 import { generateHardwareReviewPacket } from "../kicad/aiAdvisor.cp";
 import { diffCedaSources } from "../kicad/boardDiff.cp";
+import { analyzeCedaThermal } from "../kicad/thermalBudget.cp";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 
 pub err McpError {
@@ -162,7 +163,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_build_turnkey\",\"description\":\"Compile .ceda DSL into full JLCPCB turnkey package (KiCad 11 ERC/DRC, Gerbers, BOM/CPL, board_pins.h, SI Audit, SHA-256 Manifest)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}},\"out_dir\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\",\"out_dir\"]}}}}," ++
             "{{\"name\":\"eda_audit_si\",\"description\":\"Run FR-4 High-Speed Differential Pair Skew (mm/ps) & IPC-2152 power-width audit on a KiCad 8/9/11 .kicad_pcb file\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\"]}}}}," ++
             "{{\"name\":\"eda_review_dfm\",\"description\":\"Compute 0-100 DFM Readiness Score & actionable self-healing fix plan from KiCad 11 PCB + ERC/DRC JSONs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"erc_path\":{{\"type\":\"string\"}},\"drc_path\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\"]}}}}," ++
-            "{{\"name\":\"eda_diff_eco\",\"description\":\"Compute semantic Hardware ECO Diff (BOM/LCSC/cost, netlist, firmware GPIO pinout & board outline changes) between two .ceda designs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"base_dsl\":{{\"type\":\"string\"}},\"head_dsl\":{{\"type\":\"string\"}}}},\"required\":[\"base_dsl\",\"head_dsl\"]}}}}" ++
+            "{{\"name\":\"eda_diff_eco\",\"description\":\"Compute semantic Hardware ECO Diff (BOM/LCSC/cost, netlist, firmware GPIO pinout & board outline changes) between two .ceda designs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"base_dsl\":{{\"type\":\"string\"}},\"head_dsl\":{{\"type\":\"string\"}}}},\"required\":[\"base_dsl\",\"head_dsl\"]}}}}," ++
+            "{{\"name\":\"eda_thermal_budget\",\"description\":\"Analyze power-tree regulator current margins, steady-state passive aluminum enclosure temperature (IEC 62368-1 <=48C) & SoC junction temp (<=85C)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -319,6 +321,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer eco.~init();
             let js = eco.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_thermal_budget")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl argument\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let rep = analyzeCedaThermal(alloc, d.asSlice(), 25.0) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"thermal_analysis_failed\"}", true);
+            };
+            defer rep.~init();
+            let js = rep.toJson(alloc, "mcp-design") catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }
