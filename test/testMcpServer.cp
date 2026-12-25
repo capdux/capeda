@@ -52,6 +52,7 @@ test("1. MCP JSON-RPC 2.0 Lifecycle, Tool Catalog & Real Hardware Tool Execution
         expect_eq(has(r_list.asSlice(), "eda_export_svg"), true);
         expect_eq(has(r_list.asSlice(), "eda_verify_bundle"), true);
         expect_eq(has(r_list.asSlice(), "eda_generate_rfq"), true);
+        expect_eq(has(r_list.asSlice(), "eda_test_fixture"), true);
 
         // 5. tools/call -> eda_list_blocks
         let r_blocks = handleMcpJsonRpc(alloc, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"eda_list_blocks\",\"arguments\":{}}}")?;

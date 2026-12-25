@@ -1,6 +1,6 @@
 # CapEDA Native MCP Integration Guide (CapClaw / Claude Code / AI Agents)
 
-CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **21 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
+CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **22 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
 
 ---
 
@@ -27,7 +27,7 @@ python3 scripts/mcp_e2e_smoke.py
 
 ---
 
-## 2. Complete 21-Tool Production Hardware Catalog
+## 2. Complete 22-Tool Production Hardware Catalog
 
 | # | Tool Name | Purpose | Typical Latency |
 |---:|---|---|---:|
@@ -51,7 +51,8 @@ python3 scripts/mcp_e2e_smoke.py
 | 18 | `eda_panelize_smt` | Compute optimal `<=250×250mm` JLCPCB SMT array (Tab-Route Mouse-Bites vs V-Score, fiducials) | `< 2 ms` |
 | 19 | `eda_export_svg` | Render zero-dependency pure-CP vector SVG PCB blueprint directly from `.kicad_pcb` | `< 15 ms` |
 | 20 | `eda_verify_bundle` | Independently re-hash all 20 turnkey artifacts via SHA-256 + verify 4L Gerbers & ERC=0/DRC=0 | `< 10 ms` |
-| 21 | `eda_generate_rfq` | Generate bilingual CN+EN JLCPCB PCB/SMT + Shenzhen CNC aluminum & PA12 factory RFQ sheet | `< 3 ms` |
+| 21 | `eda_generate_rfq` | Generate bilingual CN+EN JLCPCB PCB/SMT + Shenzhen CNC aluminum & PA12 factory RFQ sheet | `< 4 ms` |
+| 22 | `eda_test_fixture` | Generate ICT Bed-of-Nails pogo-pin test points, coverage %, FCT cycle time & CNC jig NRE | `< 4 ms` |
 
 ---
 

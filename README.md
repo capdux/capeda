@@ -76,17 +76,21 @@
 # Render zero-dependency pure-CP vector SVG PCB blueprint from any KiCad 8/9/11 .kicad_pcb
 ./bin/capeda svg temp/caphost-s76/carrier/board.kicad_pcb temp/caphost_s76_blueprint.svg
 
-# Cryptographically verify SHA-256 integrity of all 20 turnkey factory files + 4L Gerbers before JLCPCB upload
+# Cryptographically verify SHA-256 integrity of all 21 turnkey factory files + 4L Gerbers before JLCPCB upload
 ./bin/capeda verify-bundle temp/verify-bundle-cli
 
 # Generate bilingual CN+EN JLCPCB PCB/SMT + Shenzhen CNC aluminum enclosure factory RFQ quotation sheet
 ./bin/capeda rfq oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (21 live hardware tools) for CapClaw / Claude Code / AI agents
+# Generate production ICT Bed-of-Nails pogo-pin test point table & automated FCT factory test fixture spec
+./bin/capeda test-plan oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (22 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 34-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 22-tool MCP E2E & 35-suite tests (0 leaks)
 python3 scripts/check_gates.py
+python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4
 ```
 
