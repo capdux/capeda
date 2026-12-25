@@ -15,6 +15,7 @@ import { auditKicadPcbSi } from "../kicad/siAudit.cp";
 import { generateHardwareReviewPacket } from "../kicad/aiAdvisor.cp";
 import { diffCedaSources } from "../kicad/boardDiff.cp";
 import { analyzeCedaThermal } from "../kicad/thermalBudget.cp";
+import { solveJlcpcbStackup } from "../kicad/stackup.cp";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 
 pub err McpError {
@@ -164,7 +165,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_audit_si\",\"description\":\"Run FR-4 High-Speed Differential Pair Skew (mm/ps) & IPC-2152 power-width audit on a KiCad 8/9/11 .kicad_pcb file\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\"]}}}}," ++
             "{{\"name\":\"eda_review_dfm\",\"description\":\"Compute 0-100 DFM Readiness Score & actionable self-healing fix plan from KiCad 11 PCB + ERC/DRC JSONs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"erc_path\":{{\"type\":\"string\"}},\"drc_path\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\"]}}}}," ++
             "{{\"name\":\"eda_diff_eco\",\"description\":\"Compute semantic Hardware ECO Diff (BOM/LCSC/cost, netlist, firmware GPIO pinout & board outline changes) between two .ceda designs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"base_dsl\":{{\"type\":\"string\"}},\"head_dsl\":{{\"type\":\"string\"}}}},\"required\":[\"base_dsl\",\"head_dsl\"]}}}}," ++
-            "{{\"name\":\"eda_thermal_budget\",\"description\":\"Analyze power-tree regulator current margins, steady-state passive aluminum enclosure temperature (IEC 62368-1 <=48C) & SoC junction temp (<=85C)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_thermal_budget\",\"description\":\"Analyze power-tree regulator current margins, steady-state passive aluminum enclosure temperature (IEC 62368-1 <=48C) & SoC junction temp (<=85C)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_impedance_stackup\",\"description\":\"Solve exact JLCPCB 4-layer controlled-impedance microstrip & differential widths (50-ohm RF, 85-ohm PCIe, 90-ohm USB, 100-ohm HDMI)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"stackup\":{{\"type\":\"string\"}}}}}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -335,6 +337,18 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer rep.~init();
             let js = rep.toJson(alloc, "mcp-design") catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_impedance_stackup")) {
+            let st_opt = extractJsonString(alloc, req_line, "stackup");
+            let st = st_opt ?? OwnedBytes.init(alloc);
+            defer st.~init();
+            const sol = solveJlcpcbStackup(st.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"unknown_stackup\"}", true);
+            };
+            let js = sol.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }

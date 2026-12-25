@@ -15,6 +15,7 @@ import { auditKicadPcbSi } from "./kicad/siAudit.cp";
 import { generateHardwareReviewPacket } from "./kicad/aiAdvisor.cp";
 import { diffCedaSources } from "./kicad/boardDiff.cp";
 import { analyzeCedaThermal } from "./kicad/thermalBudget.cp";
+import { solveJlcpcbStackup } from "./kicad/stackup.cp";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
 
@@ -187,6 +188,7 @@ fn printUsage() {
     printOut("  capeda review <board.kicad_pcb> [real_erc.json] [real_drc.json]");
     printOut("  capeda diff <base.ceda> <head.ceda>");
     printOut("  capeda thermal <file.ceda>");
+    printOut("  capeda stackup [JLC04161H-7628|JLC04161H-3313|JLC04121H-3313]");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
 
@@ -377,6 +379,20 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc, ceda_p) catch {
             printOut("Error: failed to format thermal report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "stackup")) {
+        const preset_name = it.next() ?? "JLC04161H-7628";
+        const sol = solveJlcpcbStackup(preset_name) catch {
+            printOut("Error: unknown JLCPCB stackup (use JLC04161H-7628, JLC04161H-3313, or JLC04121H-3313)");
+            return;
+        };
+        let md = sol.toMarkdown(alloc) catch {
+            printOut("Error: failed to format stackup table");
             return;
         };
         defer md.~init();

@@ -35,8 +35,8 @@
 
 Linux x86_64 下运行 `cap test -m --jobs 4`（启用 `DebugAllocator` 内存泄漏检测）：
 
-- **测试套件**：**20 / 20 全部 PASS**（Stage 0–7、P0–P3、Voice Puck S31、CapHost S76、CapChat Bridge v1、高速 SI 审计与一键打包、AI DFM 顾问与 45° 蛇形等长调谐、原生 MCP JSON-RPC 2.0 服务、语义硬件 ECO 变更引擎、电源树与无风扇铝壳散热审计）
-- **内存安全**：全仓 20 套件 **0 字节内存泄漏**
+- **测试套件**：**21 / 21 全部 PASS**（Stage 0–7、P0–P3、Voice Puck S31、CapHost S76、CapChat Bridge v1、高速 SI 审计与一键打包、AI DFM 顾问与 45° 蛇形等长调谐、原生 MCP JSON-RPC 2.0 服务 [8 工具]、语义硬件 ECO 变更引擎、电源树与无风扇铝壳散热审计、嘉立创 4 层可控阻抗堆叠求解器）
+- **内存安全**：全仓 21 套件 **0 字节内存泄漏**
 - **Strict-RAII 静态门禁**：**100% PASS**（`raw_alloc: 0`、`zig_unmanaged: 0`、`var: 0`、`anyopaque: 0`）
 - **模块化文件行数规范**：**全仓 100% `.cp` 文件严格 ≤ 1,500 行**
 - **Open-Core 开源脱敏门禁（`scripts/export_oss.py`）**：**0 泄漏、0 越界私有路径、0 违禁底层术语**
