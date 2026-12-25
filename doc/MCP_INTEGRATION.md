@@ -1,6 +1,6 @@
 # CapEDA Native MCP Integration Guide (CapClaw / Claude Code / AI Agents)
 
-CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **59 real, deterministic hardware engineering tools**—including a **36-Rule Codified Industrial PCB Engine**, **Human-Fix Diff Learner**, **1ms Deterministic Auto-Healer**, **Dynamic AI Pitfall Prompt Compiler**, **Multi-Board System BOM Roll-Up**, and **JLCPCB 6-Gate Factory EQ Pre-Flight Validator**—allowing any AI coding agent to go from a natural-language idea to first-pass manufacturable KiCad 11 Gerbers, BOM/CPL, Linux/ESP-IDF firmware & Sculta 3D enclosures without hallucinating pinouts or repeating historical mistakes.
+CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **60 real, deterministic hardware engineering tools**—including a **36-Rule Codified Industrial PCB Engine**, **Human-Fix Diff Learner**, **1ms Deterministic Auto-Healer**, **Dynamic AI Pitfall Prompt Compiler**, **Multi-Board System BOM Roll-Up**, and **JLCPCB 6-Gate Factory EQ Pre-Flight Validator**—allowing any AI coding agent to go from a natural-language idea to first-pass manufacturable KiCad 11 Gerbers, BOM/CPL, Linux/ESP-IDF firmware & Sculta 3D enclosures without hallucinating pinouts or repeating historical mistakes.
 
 ---
 
@@ -19,7 +19,7 @@ Add CapEDA to **CapClaw**, **Claude Code**, **Cursor**, or **Antigravity**:
 }
 ```
 
-Verify all 59 tools live over stdio:
+Verify all 60 tools live over stdio:
 
 ```bash
 python3 scripts/mcp_e2e_smoke.py
@@ -27,7 +27,7 @@ python3 scripts/mcp_e2e_smoke.py
 
 ---
 
-## 2. Complete 59-Tool Production Hardware Catalog
+## 2. Complete 60-Tool Production Hardware Catalog
 
 | # | Tool Name | Purpose | Typical Latency |
 |---:|---|---|---:|
@@ -90,6 +90,7 @@ python3 scripts/mcp_e2e_smoke.py
 | 57 | `eda_auto_fix_ceda` | Deterministically heal flawed `.ceda` code to 100/100 (0 pinout hallucination) | `~2 ms` |
 | 58 | `eda_pitfall_guide` | Compile Golden-36 + top Human-Learned rules into an AI System Prompt Pitfall Guide | `~1 ms` |
 | 59 | `eda_pcb_rule_audit` | Audit real KiCad `.kicad_pcb` physical copper (IPC-2152, diff skew, GND zone, vias) | `~94 ms` |
+| 60 | `eda_geom_audit` | Deep KiCad `.kicad_pcb` copper geometry (exact 90° corners, acid traps, 5mil, annular ring) | `~25 ms` |
 
 ---
 

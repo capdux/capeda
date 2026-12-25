@@ -45,6 +45,7 @@ import { loadLearnedRuleBank, formatCatalogMarkdown } from "./rules/catalog.cp";
 import { checkCedaRules, auditPcbPhysicalRules } from "./rules/ruleChecker.cp";
 import { learnFromCedaFix, learnFromKicadPcbFix } from "./rules/pcbDiffLearner.cp";
 import { autoHealCeda, generateAiPitfallGuide } from "./rules/autoHealer.cp";
+import { auditKicadPcbGeometry } from "./rules/pcbGeometryAudit.cp";
 
 @c extern fn write(fd: i32, buf: *const !, count: usize): isize;
 
@@ -489,6 +490,17 @@ pub fn dispatchExtCli(alloc: std.mem.Allocator, cmd: []const u8, arg1: []const u
         let guide = generateAiPitfallGuide(alloc, "oss/rules/learned_rules.jsonl", domain_f) catch { outLine("Error: pitfall-guide failed"); return true; };
         defer guide.~init();
         outLine(guide.asSlice());
+        return true;
+    }
+    if (std.mem.eql(u8, cmd, "geom-check")) {
+        if (arg1.len == 0) { outLine("Error: capeda geom-check <board.kicad_pcb>"); return true; }
+        let pcb = readFileOwned(alloc, arg1) catch { outLine("Error: failed to read .kicad_pcb file"); return true; };
+        defer pcb.~init();
+        let g = auditKicadPcbGeometry(alloc, pcb.asSlice(), arg1) catch { outLine("Error: geom-check failed"); return true; };
+        defer g.~init();
+        let md = g.toMarkdown(alloc) catch { outLine("Error: format geom-check failed"); return true; };
+        defer md.~init();
+        outLine(md.asSlice());
         return true;
     }
     return false;

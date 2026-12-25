@@ -39,6 +39,7 @@ import { readFileOwned } from "../kicad/partStore.cp";
 import { checkCedaRules, auditPcbPhysicalRules } from "../rules/ruleChecker.cp";
 import { learnFromCedaFix } from "../rules/pcbDiffLearner.cp";
 import { autoHealCeda, generateAiPitfallGuide } from "../rules/autoHealer.cp";
+import { auditKicadPcbGeometry } from "../rules/pcbGeometryAudit.cp";
 
 pub fn appendExtMcpSchemas(out: *OwnedBytes): void!McpError {
     out.appendSlice(
@@ -75,7 +76,8 @@ pub fn appendExtMcpSchemas(out: *OwnedBytes): void!McpError {
         "{\"name\":\"eda_learn_human_fix\",\"description\":\"Absorb a human engineer's hardware review fix (before_dsl -> after_dsl), automatically distill new reusable pitfall rules & promote maturity\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"before_dsl\":{\"type\":\"string\"},\"after_dsl\":{\"type\":\"string\"},\"note\":{\"type\":\"string\"}},\"required\":[\"before_dsl\",\"after_dsl\"]}}," ++
         "{\"name\":\"eda_auto_fix_ceda\",\"description\":\"Deterministically auto-heal flawed .ceda Code-as-Circuit designs against the 36 golden + human-learned rules (0 hallucination, upgrades 2L->4L, injects power/keepout/GPIO)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"dsl\":{\"type\":\"string\"}},\"required\":[\"dsl\"]}}," ++
         "{\"name\":\"eda_pitfall_guide\",\"description\":\"Compile the 36 golden industrial PCB rules + top human-learned pitfalls into a compact AI System Prompt Guide before designing a new circuit board\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"domain\":{\"type\":\"string\"}}}}," ++
-        "{\"name\":\"eda_pcb_rule_audit\",\"description\":\"Audit a real KiCad 8/9/11 .kicad_pcb file against physical copper rules (IPC-2152 power widths, diff skew, solid In1.Cu GND zone & stitching vias)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"pcb_path\":{\"type\":\"string\"}},\"required\":[\"pcb_path\"]}}"
+        "{\"name\":\"eda_pcb_rule_audit\",\"description\":\"Audit a real KiCad 8/9/11 .kicad_pcb file against physical copper rules (IPC-2152 power widths, diff skew, solid In1.Cu GND zone & stitching vias)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"pcb_path\":{\"type\":\"string\"}},\"required\":[\"pcb_path\"]}}," ++
+        "{\"name\":\"eda_geom_audit\",\"description\":\"Deep physical KiCad .kicad_pcb copper geometry audit (exact 90-deg right-angle corner graph, <45-deg acid traps, <5mil trace width, via drill & annular ring)\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"pcb_path\":{\"type\":\"string\"}},\"required\":[\"pcb_path\"]}}"
     ) catch return McpError.OutOfMemory;
 }
 
@@ -434,6 +436,18 @@ pub fn dispatchExtMcpTool(alloc: std.mem.Allocator, out: *OwnedBytes, id_tok: []
         let pr = auditPcbPhysicalRules(alloc, pcb.asSlice(), pp.asSlice()) catch return writeExtResult(alloc, out, id_tok, "{\"ok\":false,\"error\":\"pcb_rule_audit_failed\"}", true);
         defer pr.~init();
         let js = pr.toJson(alloc) catch return McpError.OutOfMemory; defer js.~init();
+        return writeExtResult(alloc, out, id_tok, js.asSlice(), false);
+    }
+
+    if (std.mem.eql(u8, tname, "eda_geom_audit")) {
+        let p_opt = extractJsonString(alloc, req_line, "pcb_path");
+        if (p_opt == null) return writeExtResult(alloc, out, id_tok, "{\"ok\":false,\"error\":\"missing pcb_path\"}", true);
+        let pp = p_opt ?? OwnedBytes.init(alloc); defer pp.~init();
+        let pcb = readFileOwned(alloc, pp.asSlice()) catch return writeExtResult(alloc, out, id_tok, "{\"ok\":false,\"error\":\"cannot_read_pcb\"}", true);
+        defer pcb.~init();
+        let g = auditKicadPcbGeometry(alloc, pcb.asSlice(), pp.asSlice()) catch return writeExtResult(alloc, out, id_tok, "{\"ok\":false,\"error\":\"geom_audit_failed\"}", true);
+        defer g.~init();
+        let js = g.toJson(alloc) catch return McpError.OutOfMemory; defer js.~init();
         return writeExtResult(alloc, out, id_tok, js.asSlice(), false);
     }
 
