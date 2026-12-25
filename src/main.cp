@@ -33,6 +33,7 @@ import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
 import { generateTriFirmwareFromCeda } from "./dsl/firmwareSync.cp";
+import { auditCedaSystemHarness } from "./dsl/systemHarness.cp";
 
 @c extern fn read(fd: i32, buf: *!, count: usize): isize;
 @c extern fn write(fd: i32, buf: *const !, count: usize): isize;
@@ -217,6 +218,7 @@ fn printUsage() {
     printOut("  capeda verify-bundle <out_dir>        (Cryptographic SHA-256 turnkey bundle & Gerber verifier)");
     printOut("  capeda rfq <file.ceda>                (Bilingual CN+EN PCB/SMT + Aluminum CNC factory RFQ)");
     printOut("  capeda test-plan <file.ceda>          (Production ICT Bed-of-Nails & FCT test fixture spec)");
+    printOut("  capeda harness <a.ceda> <b.ceda>      (Multi-board FPC/B2B pin-to-pin & XY harness auditor)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -665,6 +667,27 @@ fn main() {
             printOut("Error: failed to format block check report");
             return;
         };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "harness")) {
+        const pa = it.next() ?? "";
+        const pb = it.next() ?? "";
+        if (pa.len == 0 || pb.len == 0) {
+            printOut("Error: capeda harness <board_a.ceda> <board_b.ceda>");
+            return;
+        }
+        let da = readFileOwned(alloc, pa) catch { printOut("Error: failed to read board_a.ceda"); return; };
+        defer da.~init();
+        let db = readFileOwned(alloc, pb) catch { printOut("Error: failed to read board_b.ceda"); return; };
+        defer db.~init();
+        let rep = auditCedaSystemHarness(alloc, da.asSlice(), db.asSlice()) catch {
+            printOut("Error: failed to audit multi-board harness");
+            return;
+        };
+        defer rep.~init();
+        let md = rep.toMarkdown(alloc) catch { printOut("Error: failed to format harness report"); return; };
         defer md.~init();
         printOut(md.asSlice());
         return;

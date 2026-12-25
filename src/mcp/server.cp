@@ -1,7 +1,7 @@
 // src/mcp/server.cp
 // Native Model Context Protocol (MCP / JSON-RPC 2.0) Headless Hardware Design Server.
 // Exposes CapEDA's real deterministic hardware synthesis, KiCad 11 ERC/DRC, 45-deg router,
-// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 22 callable MCP tools
+// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 23 callable MCP tools
 // for CapClaw and external AI coding agents over stdio (`capeda mcp`) or HTTP.
 // 100% Strict-RAII compliant (zero raw manual heap allocations).
 
@@ -11,6 +11,7 @@ import { parseCircuitDsl } from "../dsl/circuit.cp";
 import { validateBlockComposition } from "../dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "../dsl/synthesizer.cp";
 import { generateTriFirmwareFromCeda } from "../dsl/firmwareSync.cp";
+import { auditCedaSystemHarness } from "../dsl/systemHarness.cp";
 import { runErcCheck, runDrcCheck } from "../kicad/runner.cp";
 import { routeDesignManhattan } from "../kicad/router.cp";
 import { readFileOwned } from "../kicad/partStore.cp";
@@ -195,7 +196,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_export_svg\",\"description\":\"Render a zero-dependency vector SVG PCB blueprint (Edge.Cuts, F.Cu/B.Cu/In2.Cu, ENIG pads, drill vias & HUD) from any KiCad 8/9/11 .kicad_pcb\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"out_svg\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\",\"out_svg\"]}}}}," ++
             "{{\"name\":\"eda_verify_bundle\",\"description\":\"Independently re-hash every artifact in MANUFACTURING_MANIFEST.json via SHA-256 and verify 4-layer Gerbers + ERC=0/DRC=0 before JLCPCB upload\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"bundle_dir\":{{\"type\":\"string\"}}}},\"required\":[\"bundle_dir\"]}}}}," ++
             "{{\"name\":\"eda_generate_rfq\",\"description\":\"Generate a bilingual CN+EN JLCPCB PCB/SMT + Shenzhen CNC aluminum & PA12 RF-window factory RFQ quotation packet from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_test_fixture\",\"description\":\"Generate a production ICT Bed-of-Nails pogo-pin test point table, coverage %, FCT cycle time & CNC jig NRE plan from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_test_fixture\",\"description\":\"Generate a production ICT Bed-of-Nails pogo-pin test point table, coverage %, FCT cycle time & CNC jig NRE plan from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_audit_harness\",\"description\":\"Audit multi-board FPC/B2B pin-to-pin continuity, XY mechanical concentricity, GND shield ratio & reverse-plug short risk between two .ceda boards\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl_a\":{{\"type\":\"string\"}},\"dsl_b\":{{\"type\":\"string\"}}}},\"required\":[\"dsl_a\",\"dsl_b\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -591,6 +593,25 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             let js = fp.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_audit_harness")) {
+            let a_opt = extractJsonString(alloc, req_line, "dsl_a");
+            let b_opt = extractJsonString(alloc, req_line, "dsl_b");
+            if (a_opt == null || b_opt == null) {
+                if (a_opt != null) { let a0 = a_opt ?? OwnedBytes.init(alloc); a0.~init(); }
+                if (b_opt != null) { let b0 = b_opt ?? OwnedBytes.init(alloc); b0.~init(); }
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl_a or dsl_b\"}", true);
+            }
+            let da = a_opt ?? OwnedBytes.init(alloc); defer da.~init();
+            let db = b_opt ?? OwnedBytes.init(alloc); defer db.~init();
+            let rep = auditCedaSystemHarness(alloc, da.asSlice(), db.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"harness_audit_failed\"}", true);
+            };
+            defer rep.~init();
+            let js = rep.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), !rep.all_pass);
         }
 
         * = contains(tname, "eda_");

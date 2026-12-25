@@ -85,10 +85,13 @@
 # 一键生成量产 ICT 弹簧顶针测试点表、自动化 FCT 产测节拍与 CNC 治具成本规范
 ./bin/capeda test-plan oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（22 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 跨板审计双板 FPC/B2B 逐脚连通性、XY 机械同心度、GND 屏蔽比与防反插保护
+./bin/capeda harness oss/examples/voice-puck-s31/voice_puck_main.ceda oss/examples/voice-puck-s31/voice_puck_mic.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（23 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、22 工具 MCP E2E & 35 套件并行回归（0 泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、23 工具 MCP E2E & 36 套件并行回归（0 泄漏）
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

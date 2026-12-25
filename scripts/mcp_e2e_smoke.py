@@ -40,6 +40,7 @@ def main() -> int:
         return 1
 
     s31_dsl = (ROOT / "oss/examples/voice-puck-s31/voice_puck_main.ceda").read_text(encoding="utf-8")
+    mic_dsl = (ROOT / "oss/examples/voice-puck-s31/voice_puck_mic.ceda").read_text(encoding="utf-8")
     host_dsl = (ROOT / "oss/examples/caphost-s76/caphost_s76_carrier.ceda").read_text(encoding="utf-8")
 
     proc = subprocess.Popen(
@@ -65,7 +66,7 @@ def main() -> int:
 
         r_list, ms = rpc(proc, 2, "tools/list", {})
         tools = [t["name"] for t in r_list["result"]["tools"]]
-        assert len(tools) == 22, f"Expected 22 MCP tools, got {len(tools)}: {tools}"
+        assert len(tools) == 23, f"Expected 23 MCP tools, got {len(tools)}: {tools}"
         print(f"  [OK] tools/list ({ms:.1f} ms) -> {len(tools)} live tools verified")
 
         calls = [
@@ -84,6 +85,7 @@ def main() -> int:
             ("eda_panelize_smt", {"dsl": host_dsl}),
             ("eda_generate_rfq", {"dsl": host_dsl}),
             ("eda_test_fixture", {"dsl": host_dsl}),
+            ("eda_audit_harness", {"dsl_a": s31_dsl, "dsl_b": mic_dsl}),
             ("eda_diff_eco", {"base_dsl": s31_dsl, "head_dsl": host_dsl}),
         ]
 
@@ -120,7 +122,7 @@ def main() -> int:
             assert len(txt) > 10, f"Tool {name} returned empty payload"
             print(f"  [OK] {name:<24} ({cms:5.1f} ms) -> {len(txt)} bytes")
 
-        print(f"\n[MCP E2E PASS] {len(calls)} live JSON-RPC 2.0 tool calls succeeded over stdio (catalog=22 tools).")
+        print(f"\n[MCP E2E PASS] {len(calls)} live JSON-RPC 2.0 tool calls succeeded over stdio (catalog=23 tools).")
         return 0
     finally:
         proc.stdin.close()
