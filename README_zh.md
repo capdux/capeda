@@ -19,7 +19,7 @@
 ## 快速开始
 
 ```bash
-# 编译原生 capeda CLI (v0.9.5)
+# 编译原生 capeda CLI (v0.9.6)
 /root/.cap/bin/cap build
 
 # 本地环境一键体检

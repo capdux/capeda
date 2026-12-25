@@ -1,4 +1,4 @@
-# CapEDA Architecture & Performance Benchmark Report (v0.9.5)
+# CapEDA Architecture & Performance Benchmark Report (v0.9.6)
 
 > **Platform**: `eda.capdux.app` ｜ **Runtime**: CP Language + Capdux Container (`Dux` Orchestration) + Isolated OS Worker Pools + Headless KiCad 11 + Pure-Rust Sculta 3D  
 > **Flagship #1**: `Voice Puck S31` (Ø76×39 mm CNC 6063 Al tube + PA12 RF dome, dual Ø68 mm 4-layer circular PCBs: ESP32-S31-WROOM-3U + 3-Mic 120° Ring + Capacitive `VOL+/-` touch)  

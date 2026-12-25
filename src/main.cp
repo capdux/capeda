@@ -64,7 +64,7 @@ fn readProcCmdline(alloc: std.mem.Allocator): OwnedBytes {
     return out;
 }
 
-pub const CAPEDA_VERSION: string = "0.9.5";
+pub const CAPEDA_VERSION: string = "0.9.6";
 pub const CAPEDA_DOMAIN: string = "eda.capdux.app";
 
 /// Open-source / private hardware licensing presets (OSHWA & CapEDA dual-track policy).

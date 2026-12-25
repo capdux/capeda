@@ -1,4 +1,4 @@
-# CapEDA 架构与性能基准测试报告（v0.9.5）
+# CapEDA 架构与性能基准测试报告（v0.9.6）
 
 > **平台域名**：`eda.capdux.app` ｜ **运行时底座**：CP 语言 + Capdux 容器（`Dux` 编排）+ 独立 OS Worker 进程池 + 无头 KiCad 11 + 纯 Rust Sculta 3D 引擎  
 > **1 号标杆作品**：`Voice Puck S31`（Ø76×39 mm CNC 6063 铝管 + PA12 透波顶盖，双 Ø68 mm 4 层圆形板：ESP32-S31-WROOM-3U + 120° 3 麦环 + 无开孔电容触摸 `VOL+/-`）  

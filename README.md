@@ -19,7 +19,7 @@
 ## Quick Start
 
 ```bash
-# Build native capeda CLI (v0.9.5)
+# Build native capeda CLI (v0.9.6)
 /root/.cap/bin/cap build
 
 # Environment health check
