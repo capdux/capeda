@@ -153,10 +153,28 @@
 # 审计 IPC-2221B 电压爬电/电气间隙与 IEC 61000-4-2 外部接口 ESD 保护管距离
 ./bin/capeda esd-check oss/examples/capdrive-m1/capdrive_m1.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（44 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 一键生成出版级开源硬件版本发布说明（Release Notes，融合 BOM/MTBF/合规）
+./bin/capeda release-notes oss/examples/caphost-s76/caphost_s76_carrier.ceda v1.6.0
+
+# 建模四状态固件功耗状态机（DEEP_SLEEP/IDLE/ACTIVE/PEAK）与 72h 离线锂电容量选型
+./bin/capeda power-modes oss/examples/capsense-p1/capsense_p1.ceda
+
+# 五层整机落地成本（PCBA+CNC+线束+包装物流+备件）、众筹定价、10% 创作者分成与盈亏平衡点测算
+./bin/capeda kit-finance oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 生成可直接编译的 Linux ARM64（Makefile+main.c）或 ESP-IDF（CMake+app_main.c）固件脚手架
+./bin/capeda fw-scaffold oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 生成 Right-to-Repair 现场可维修性手册（0-10 评分、故障树与热风返修曲线）
+./bin/capeda repair-guide oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 编排 12 大工程验证引擎输出 0-1000 统一硬件量产就绪总评分（HRI DIAMOND）
+./bin/capeda scorecard oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（50 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（130 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、44 工具 MCP E2E & 60 套件全绿
+# 全仓 4 重质量门禁（142 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、50 工具 MCP E2E & 66 套件全绿
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

@@ -153,10 +153,28 @@
 # Audit IPC-2221B voltage creepage/clearance & IEC 61000-4-2 ESD diode proximity
 ./bin/capeda esd-check oss/examples/capdrive-m1/capdrive_m1.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (44 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Generate publication-ready hardware Release Notes (BOM, MTBF, OSHWA & 12-engine summary)
+./bin/capeda release-notes oss/examples/caphost-s76/caphost_s76_carrier.ceda v1.6.0
+
+# Model 4-state firmware power profile (DEEP_SLEEP/IDLE/ACTIVE/PEAK) & 72h LiPo sizing
+./bin/capeda power-modes oss/examples/capsense-p1/capsense_p1.ceda
+
+# Compute 5-layer turnkey COGS, Group-Buy MSRP, 10% creator OSHWA royalty & break-even backers
+./bin/capeda kit-finance oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Emit ready-to-compile Linux ARM64 (Makefile+main.c) or ESP-IDF (CMake+app_main.c) firmware scaffold
+./bin/capeda fw-scaffold oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Generate Right-to-Repair & field-service manual (0-10 score, fault tree & hot-air rework table)
+./bin/capeda repair-guide oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Orchestrate all 12 physics/mfg/finance engines into a unified 0-1000 Hardware Readiness Index (HRI)
+./bin/capeda scorecard oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (50 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (130 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 44-tool MCP E2E & 60-suite tests
+# Unified 4-gate check (142 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 50-tool MCP E2E & 66-suite tests
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

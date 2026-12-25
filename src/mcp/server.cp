@@ -13,6 +13,7 @@ import { synthesizeCedaFromPrompt } from "../dsl/synthesizer.cp";
 import { generateTriFirmwareFromCeda } from "../dsl/firmwareSync.cp";
 import { auditCedaSystemHarness } from "../dsl/systemHarness.cp";
 import { generateCedaDiagScript } from "../dsl/bringupScript.cp";
+import { generateCedaFwScaffold } from "../dsl/fwScaffold.cp";
 import { runErcCheck, runDrcCheck } from "../kicad/runner.cp";
 import { routeDesignManhattan } from "../kicad/router.cp";
 import { readFileOwned } from "../kicad/partStore.cp";
@@ -32,6 +33,7 @@ import { auditGerberDirectory } from "../kicad/gerberAudit.cp";
 import { computeCedaThermalMap } from "../kicad/thermalMap.cp";
 import { analyzeCedaRfLink } from "../kicad/rfLink.cp";
 import { auditCedaEsdCreepage } from "../kicad/esdCreepage.cp";
+import { analyzeCedaPowerModes } from "../kicad/powerModes.cp";
 import { writeFileSync } from "cap:fs";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
@@ -52,6 +54,10 @@ import { generateCedaCableBom } from "../mfg/cableBom.cp";
 import { generateCedaCi } from "../mfg/ciGen.cp";
 import { analyzeCedaCostOpt } from "../mfg/costOptimize.cp";
 import { generateCedaLabels } from "../mfg/labelGen.cp";
+import { generateCedaReleaseNotes } from "../mfg/releaseNotes.cp";
+import { computeCedaKitFinance } from "../mfg/kitFinance.cp";
+import { generateCedaRepairGuide } from "../mfg/repairGuide.cp";
+import { computeCedaScorecard } from "../mfg/scorecard.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 import { generateCedaMechBom } from "../cad3d/mechBom.cp";
 
@@ -60,7 +66,7 @@ pub err McpError {
 }
 
 pub const MCP_PROTOCOL_VERSION: []const u8 = "2024-11-05";
-pub const MCP_SERVER_VERSION: []const u8 = "1.5.0";
+pub const MCP_SERVER_VERSION: []const u8 = "1.6.0";
 
 fn contains(hay: []const u8, needle: []const u8): bool {
     return std.mem.indexOf(u8, hay, needle) != null;
@@ -239,7 +245,13 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_rf_link\",\"description\":\"Compute Friis + indoor multi-wall RF link budget, PA12 window loss, Wi-Fi 6 / BLE 5.4 range & 15m fade margin from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_factory_labels\",\"description\":\"Generate CNC housing laser-engraving regulatory SVG (CE/FCC/RoHS/OSHWA) & pilot serial/QR batch CSV from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_mech_bom\",\"description\":\"Generate CNC aluminum, PA12 MJF, SLA light-pipe, fastener & thermal gap-pad mechanical BOM with Qty 5->500 pricing from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_esd_clearance\",\"description\":\"Audit IPC-2221B Table 6-1 voltage creepage/clearance & IEC 61000-4-2 ESD diode physical proximity (<=18mm) to external ports from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_esd_clearance\",\"description\":\"Audit IPC-2221B Table 6-1 voltage creepage/clearance & IEC 61000-4-2 ESD diode physical proximity (<=18mm) to external ports from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_release_notes\",\"description\":\"Generate publication-ready Open-Source Hardware Release Notes combining physics, PCBA/Mech/Cable COGS & CLI repro commands from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_power_modes\",\"description\":\"Model 4-state firmware power profile (DEEP_SLEEP/IDLE/ACTIVE/PEAK) & size 24h/7d LiPo battery cells from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_kit_finance\",\"description\":\"Compute 5-layer turnkey hardware unit economics (PCBA+CNC+Cable+Ship+Warranty), Group-Buy MSRP, Creator Royalty & Break-Even P&L from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_firmware_scaffold\",\"description\":\"Generate compilable Linux ARM64 Makefile/C or ESP-IDF CMake/app_main.c firmware skeleton wired to board_pins.h from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_repair_guide\",\"description\":\"Generate Right-to-Repair field-service manual, 0-10 repairability score, fault-tree & LCSC hot-air rework table from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_full_audit_scorecard\",\"description\":\"Orchestrate 12 CapEDA engines in <20ms to compute a unified 0-1000 Hardware Readiness Index (HRI) DIAMOND/GOLD Scorecard from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -942,6 +954,88 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer es.~init();
             let js = es.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_release_notes")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let rn = generateCedaReleaseNotes(alloc, d.asSlice(), "v1.6.0") catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"release_notes_failed\"}", true);
+            };
+            defer rn.~init();
+            return wrapToolTextResult(alloc, id_tok, rn.markdown.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_power_modes")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let pm = analyzeCedaPowerModes(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"power_modes_failed\"}", true);
+            };
+            defer pm.~init();
+            let js = pm.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_kit_finance")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let kf = computeCedaKitFinance(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"kit_finance_failed\"}", true);
+            };
+            defer kf.~init();
+            let js = kf.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_firmware_scaffold")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let fw = generateCedaFwScaffold(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"fw_scaffold_failed\"}", true);
+            };
+            defer fw.~init();
+            let js = fw.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_repair_guide")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let rg = generateCedaRepairGuide(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"repair_guide_failed\"}", true);
+            };
+            defer rg.~init();
+            let js = rg.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_full_audit_scorecard")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let sc = computeCedaScorecard(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"scorecard_failed\"}", true);
+            };
+            defer sc.~init();
+            let js = sc.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }

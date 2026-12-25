@@ -1,6 +1,6 @@
 # CapEDA Native MCP Integration Guide (CapClaw / Claude Code / AI Agents)
 
-CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **44 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, OSHWA/RoHS/UN38.3 compliance packs, PDN DC IR-drop audits, SMT stencil/SAC305 reflow process cards, physical mass & global logistics quotes, battery/24x7 cost models, an 8-engine 1-page Executive Hardware Dossier, automated Linux Bash / ESP-IDF C99 factory bring-up self-test scripts, offline Interactive HTML BOM (`ibom.html`), SPICE 3f5 analog physics verification, PCB silkscreen/fiducial checks, independent RS-274X Gerber/Excellon CAM audits, publication-grade hardware datasheets, 2D PCB thermal heatmaps, mating wire-harness BOMs, GitHub Actions/CapGit hardware CI/CD pipelines, BOM cost-down optimization playbooks, RF link budgets, CNC laser-engraving labels, mechanical CNC/MJF/SLA BOMs, IPC-2221B ESD/creepage audits, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
+CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **50 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, OSHWA/RoHS/UN38.3 compliance packs, PDN DC IR-drop audits, SMT stencil/SAC305 reflow process cards, physical mass & global logistics quotes, battery/24x7 cost models, an 8-engine 1-page Executive Hardware Dossier, automated Linux Bash / ESP-IDF C99 factory bring-up self-test scripts, offline Interactive HTML BOM (`ibom.html`), SPICE 3f5 analog physics verification, PCB silkscreen/fiducial checks, independent RS-274X Gerber/Excellon CAM audits, publication-grade hardware datasheets, 2D PCB thermal heatmaps, mating wire-harness BOMs, GitHub Actions/CapGit hardware CI/CD pipelines, BOM cost-down optimization playbooks, RF link budgets, CNC laser-engraving labels, mechanical CNC/MJF/SLA BOMs, IPC-2221B ESD/creepage audits, bilingual Shenzhen factory RFQs, publication-ready release notes, 4-state firmware power modes, 5-layer turnkey kit unit economics & Group-Buy P&L, ready-to-compile Linux/ESP-IDF firmware scaffolds, Right-to-Repair manuals, and a unified 12-engine 0–1000 Hardware Readiness Index (`HRI DIAMOND`) without hallucinating pinouts or footprints.
 
 ---
 
@@ -19,7 +19,7 @@ Add CapEDA to **CapClaw**, **Claude Code**, **Cursor**, or **Antigravity**:
 }
 ```
 
-Verify all 44 tools live over stdio:
+Verify all 50 tools live over stdio:
 
 ```bash
 python3 scripts/mcp_e2e_smoke.py
@@ -27,7 +27,7 @@ python3 scripts/mcp_e2e_smoke.py
 
 ---
 
-## 2. Complete 44-Tool Production Hardware Catalog
+## 2. Complete 50-Tool Production Hardware Catalog
 
 | # | Tool Name | Purpose | Typical Latency |
 |---:|---|---|---:|
@@ -75,6 +75,12 @@ python3 scripts/mcp_e2e_smoke.py
 | 42 | `eda_factory_labels` | Generate CNC housing laser-engraving regulatory SVG & 100-unit serial/QR batch CSV | `~4 ms` |
 | 43 | `eda_mech_bom` | Generate CNC aluminum, PA12 MJF, SLA light-pipe & fastener mechanical BOM (Qty 5->500) | `~3 ms` |
 | 44 | `eda_esd_clearance` | Audit IPC-2221B voltage creepage/clearance & IEC 61000-4-2 ESD diode port proximity | `~4 ms` |
+| 45 | `eda_release_notes` | Generate bilingual GitHub/CapGit hardware Release Notes from BOM, MTBF & OSHWA | `~7 ms` |
+| 46 | `eda_power_modes` | Model 4-state firmware power profile (DEEP_SLEEP/IDLE/ACTIVE/PEAK) & 72h LiPo sizing | `~4 ms` |
+| 47 | `eda_kit_finance` | Compute 5-layer turnkey COGS, Group-Buy MSRP, 10% creator OSHWA royalty & break-even | `~6 ms` |
+| 48 | `eda_firmware_scaffold` | Emit ready-to-compile Linux ARM64 (Makefile+main.c) or ESP-IDF (CMake+app_main.c) scaffold | `~3 ms` |
+| 49 | `eda_repair_guide` | Generate Right-to-Repair field-service manual (0-10 score, fault tree & hot-air rework) | `~4 ms` |
+| 50 | `eda_full_audit_scorecard` | Orchestrate 12 hardware verification engines into unified 0-1000 HRI (`DIAMOND`) | `~21 ms` |
 
 ---
 

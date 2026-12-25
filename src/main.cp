@@ -27,6 +27,7 @@ import { auditGerberDirectory } from "./kicad/gerberAudit.cp";
 import { computeCedaThermalMap } from "./kicad/thermalMap.cp";
 import { analyzeCedaRfLink } from "./kicad/rfLink.cp";
 import { auditCedaEsdCreepage } from "./kicad/esdCreepage.cp";
+import { analyzeCedaPowerModes } from "./kicad/powerModes.cp";
 import { writeFileSync } from "cap:fs";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
@@ -48,6 +49,10 @@ import { generateCedaCableBom } from "./mfg/cableBom.cp";
 import { generateCedaCi } from "./mfg/ciGen.cp";
 import { analyzeCedaCostOpt } from "./mfg/costOptimize.cp";
 import { generateCedaLabels } from "./mfg/labelGen.cp";
+import { generateCedaReleaseNotes } from "./mfg/releaseNotes.cp";
+import { computeCedaKitFinance } from "./mfg/kitFinance.cp";
+import { generateCedaRepairGuide } from "./mfg/repairGuide.cp";
+import { computeCedaScorecard } from "./mfg/scorecard.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { generateCedaMechBom } from "./cad3d/mechBom.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
@@ -55,6 +60,7 @@ import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
 import { generateTriFirmwareFromCeda } from "./dsl/firmwareSync.cp";
 import { auditCedaSystemHarness } from "./dsl/systemHarness.cp";
 import { generateCedaDiagScript } from "./dsl/bringupScript.cp";
+import { generateCedaFwScaffold } from "./dsl/fwScaffold.cp";
 
 @c extern fn read(fd: i32, buf: *!, count: usize): isize;
 @c extern fn write(fd: i32, buf: *const !, count: usize): isize;
@@ -96,7 +102,7 @@ fn readProcCmdline(alloc: std.mem.Allocator): OwnedBytes {
     return out;
 }
 
-pub const CAPEDA_VERSION: string = "1.5.0";
+pub const CAPEDA_VERSION: string = "1.6.0";
 pub const CAPEDA_DOMAIN: string = "eda.capdux.app";
 
 /// Open-source / private hardware licensing presets (OSHWA & CapEDA dual-track policy).
@@ -726,6 +732,69 @@ fn main() {
         let md = d.toMarkdown(alloc) catch { printOut("Error: failed to format dossier"); return; };
         defer md.~init();
         printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "release-notes")) {
+        const ceda_p = it.next() ?? "";
+        const tag = it.next() ?? "v1.0.0";
+        if (ceda_p.len == 0) { printOut("Error: capeda release-notes <file.ceda> [tag]"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let rn = generateCedaReleaseNotes(alloc, dsl.asSlice(), tag) catch { printOut("Error: release-notes failed"); return; };
+        defer rn.~init();
+        printOut(rn.markdown.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "power-modes")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda power-modes <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let pm = analyzeCedaPowerModes(alloc, dsl.asSlice()) catch { printOut("Error: power-modes failed"); return; };
+        defer pm.~init();
+        let md = pm.toMarkdown(alloc) catch { printOut("Error: format power-modes failed"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "kit-finance")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda kit-finance <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let kf = computeCedaKitFinance(alloc, dsl.asSlice()) catch { printOut("Error: kit-finance failed"); return; };
+        defer kf.~init();
+        printOut(kf.markdown.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "fw-scaffold")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda fw-scaffold <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let fw = generateCedaFwScaffold(alloc, dsl.asSlice()) catch { printOut("Error: fw-scaffold failed"); return; };
+        defer fw.~init();
+        printOut(fw.main_source.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "repair-guide")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda repair-guide <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let rg = generateCedaRepairGuide(alloc, dsl.asSlice()) catch { printOut("Error: repair-guide failed"); return; };
+        defer rg.~init();
+        printOut(rg.markdown.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "scorecard")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda scorecard <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let sc = computeCedaScorecard(alloc, dsl.asSlice()) catch { printOut("Error: scorecard failed"); return; };
+        defer sc.~init();
+        printOut(sc.markdown.asSlice());
         return;
     }
     if (std.mem.eql(u8, cmd, "rf-link")) {

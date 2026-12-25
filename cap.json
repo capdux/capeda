@@ -1,6 +1,6 @@
 {
   "name": "capeda",
-  "ver": "1.5.0",
+  "ver": "1.6.0",
   "license": "MIT",
   "description": "CapEDA — AI-Native Headless EDA & 3D Enclosure Platform (KiCad Headless OS Worker Pool + Sculta Rust 3D/STEP + Code-as-Circuit + Paid Expert Review + Verified Group Buy)",
   "main": "src/main.cp",
