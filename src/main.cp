@@ -32,6 +32,7 @@ import { verifyTurnkeyBundle } from "./mfg/bundleVerify.cp";
 import { generateCedaRfq } from "./mfg/rfqPack.cp";
 import { generateCedaTestFixture } from "./mfg/testFixture.cp";
 import { generateCedaCompliance } from "./mfg/compliance.cp";
+import { analyzeCedaReflow } from "./mfg/reflowProfile.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -225,6 +226,7 @@ fn printUsage() {
     printOut("  capeda mtbf <file.ceda>               (Telcordia SR-332 FIT & Arrhenius 25C/40C MTBF forecast)");
     printOut("  capeda compliance <file.ceda>         (OSHWA, RoHS/REACH, UN38.3 battery & modular RF pack)");
     printOut("  capeda pdn <file.ceda>                (PDN DC IR-Drop <=3%, IPC-2152 copper dT & sequencing)");
+    printOut("  capeda reflow <file.ceda>             (SMT stencil aperture, SAC305 reflow & MEMS no-wash guard)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -671,6 +673,30 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc) catch {
             printOut("Error: failed to format block check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "reflow")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda reflow <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let rf = analyzeCedaReflow(alloc, dsl.asSlice()) catch {
+            printOut("Error: failed to generate SMT reflow process card");
+            return;
+        };
+        defer rf.~init();
+        let md = rf.toMarkdown(alloc) catch {
+            printOut("Error: failed to format reflow markdown");
             return;
         };
         defer md.~init();

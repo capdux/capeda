@@ -97,10 +97,13 @@
 # Audit Power Distribution Network (PDN) 1oz copper DC IR-drop (<=3%), IPC-2152 trace dT & sequencing
 ./bin/capeda pdn oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (26 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Generate SMT stencil aperture, J-STD-020E SAC305 reflow oven curve & MEMS no-wash process card
+./bin/capeda reflow oss/examples/voice-puck-s31/voice_puck_mic.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (27 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 26-tool MCP E2E & 41-suite tests (0 leaks)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 27-tool MCP E2E & 42-suite tests (0 leaks)
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4
