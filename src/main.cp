@@ -16,6 +16,7 @@ import { generateHardwareReviewPacket } from "./kicad/aiAdvisor.cp";
 import { diffCedaSources } from "./kicad/boardDiff.cp";
 import { analyzeCedaThermal } from "./kicad/thermalBudget.cp";
 import { solveJlcpcbStackup } from "./kicad/stackup.cp";
+import { auditCedaEmc } from "./kicad/emcAudit.cp";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
 import { auditCedaBom } from "./mfg/bomAudit.cp";
@@ -202,6 +203,7 @@ fn printUsage() {
     printOut("  capeda synth \"<prompt>\"               (Natural-language -> verified .ceda synthesizer)");
     printOut("  capeda bringup <file.ceda>            (Zero-smoke lab bring-up & 5-unit factory QA plan)");
     printOut("  capeda firmware <file.ceda>           (Tri-target firmware sync: Linux .dtsi + Native CP)");
+    printOut("  capeda emc <file.ceda> [board.pcb]    (FCC/CE/SRRC EMC & ESD pre-compliance audit)");
     printOut("  capeda certify <file.ceda> <out_dir>  (6-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -455,6 +457,33 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc, ceda_p) catch {
             printOut("Error: failed to format fit-check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "emc")) {
+        const ceda_p = it.next() ?? "";
+        const pcb_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda emc <file.ceda> [board.kicad_pcb]");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let pcb = if (pcb_p.len > 0) (readFileOwned(alloc, pcb_p) catch OwnedBytes.init(alloc)) else OwnedBytes.init(alloc);
+        defer pcb.~init();
+        let rep = auditCedaEmc(alloc, dsl.asSlice(), pcb.asSlice()) catch {
+            printOut("Error: failed to run EMC pre-compliance audit");
+            return;
+        };
+        defer rep.~init();
+        let md = rep.toMarkdown(alloc) catch {
+            printOut("Error: failed to format EMC report");
             return;
         };
         defer md.~init();

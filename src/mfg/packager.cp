@@ -34,6 +34,7 @@ import {
 import { auditKicadPcbSi } from "../kicad/siAudit.cp";
 import { analyzeThermalBudget } from "../kicad/thermalBudget.cp";
 import { solveJlcpcbStackup } from "../kicad/stackup.cp";
+import { auditDesignEmc } from "../kicad/emcAudit.cp";
 import { auditDesignBom } from "./bomAudit.cp";
 import { generateBringupPlan } from "./bringupPlan.cp";
 import { compileLinuxDeviceTreeDtsi, compileCpBoardPinsModule } from "../dsl/firmwareSync.cp";
@@ -202,6 +203,7 @@ pub fn packageCedaSourceTurnkey(
     let p_th = joinPath(alloc, out_dir, "THERMAL_BUDGET.md")?; defer p_th.~init();
     let p_boma = joinPath(alloc, out_dir, "BOM_COST_AUDIT.md")?; defer p_boma.~init();
     let p_stk = joinPath(alloc, out_dir, "STACKUP_IMPEDANCE.md")?; defer p_stk.~init();
+    let p_emc = joinPath(alloc, out_dir, "EMC_PRECOMPLIANCE.md")?; defer p_emc.~init();
     let p_erc = joinPath(alloc, out_dir, "real_erc.json")?; defer p_erc.~init();
     let p_drc = joinPath(alloc, out_dir, "real_drc.json")?; defer p_drc.~init();
     let p_si_json = joinPath(alloc, out_dir, "si_audit.json")?; defer p_si_json.~init();
@@ -253,9 +255,14 @@ pub fn packageCedaSourceTurnkey(
     defer si_json.~init();
     let si_md = si.toMarkdown(alloc, design.name.asSlice()) catch return PackagerError.AuditError;
     defer si_md.~init();
+    let emc_rep = auditDesignEmc(alloc, &design, final_pcb.asSlice()) catch return PackagerError.AuditError;
+    defer emc_rep.~init();
+    let emc_md = emc_rep.toMarkdown(alloc) catch return PackagerError.AuditError;
+    defer emc_md.~init();
 
     writeFileSync(p_si_json.asSlice(), si_json.asSlice());
     writeFileSync(p_si_md.asSlice(), si_md.asSlice());
+    writeFileSync(p_emc.asSlice(), emc_md.asSlice());
 
     // Build cryptographic MANUFACTURING_MANIFEST.json
     let man = OwnedBytes.init(alloc);
@@ -292,6 +299,7 @@ pub fn packageCedaSourceTurnkey(
     appendManifestEntry(&man, &first, "THERMAL_BUDGET.md", th_md.asSlice())?;
     appendManifestEntry(&man, &first, "BOM_COST_AUDIT.md", bom_md.asSlice())?;
     appendManifestEntry(&man, &first, "STACKUP_IMPEDANCE.md", stk_md.asSlice())?;
+    appendManifestEntry(&man, &first, "EMC_PRECOMPLIANCE.md", emc_md.asSlice())?;
     appendManifestEntry(&man, &first, "si_audit.json", si_json.asSlice())?;
     appendManifestEntry(&man, &first, "SI_AUDIT.md", si_md.asSlice())?;
     man.appendSlice("]}") catch return PackagerError.OutOfMemory;

@@ -64,10 +64,13 @@
 # Export synchronized Linux ARM64/RK3576 DeviceTree (.dtsi) & Native CP (boardPins.cp) firmware pin maps
 ./bin/capeda firmware oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (15 live hardware tools) for CapClaw / Claude Code / AI agents
+# Run 7-point FCC Part 15 / CE RED / SRRC EMC & ESD pre-compliance audit
+./bin/capeda emc oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/caphost-s76/carrier/board.kicad_pcb
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (16 live hardware tools) for CapClaw / Claude Code / AI agents
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 28-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 29-suite parallel tests (0 bytes leaked)
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```
