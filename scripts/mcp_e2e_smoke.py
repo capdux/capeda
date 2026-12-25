@@ -66,7 +66,7 @@ def main() -> int:
 
         r_list, ms = rpc(proc, 2, "tools/list", {})
         tools = [t["name"] for t in r_list["result"]["tools"]]
-        assert len(tools) == 32, f"Expected 32 MCP tools, got {len(tools)}: {tools}"
+        assert len(tools) == 33, f"Expected 33 MCP tools, got {len(tools)}: {tools}"
         print(f"  [OK] tools/list ({ms:.1f} ms) -> {len(tools)} live tools verified")
 
         calls = [
@@ -95,6 +95,7 @@ def main() -> int:
             ("eda_executive_dossier", {"dsl": host_dsl}),
             ("eda_diag_script", {"dsl": host_dsl}),
             ("eda_export_ibom", {"dsl": host_dsl}),
+            ("eda_spice_check", {"dsl": host_dsl}),
             ("eda_diff_eco", {"base_dsl": s31_dsl, "head_dsl": host_dsl}),
         ]
 
@@ -131,7 +132,7 @@ def main() -> int:
             assert len(txt) > 10, f"Tool {name} returned empty payload"
             print(f"  [OK] {name:<24} ({cms:5.1f} ms) -> {len(txt)} bytes")
 
-        print(f"\n[MCP E2E PASS] {len(calls)} live JSON-RPC 2.0 tool calls succeeded over stdio (catalog=32 tools).")
+        print(f"\n[MCP E2E PASS] {len(calls)} live JSON-RPC 2.0 tool calls succeeded over stdio (catalog=33 tools).")
         return 0
     finally:
         proc.stdin.close()

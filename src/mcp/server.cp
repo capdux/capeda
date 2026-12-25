@@ -26,6 +26,7 @@ import { renderKicadPcbToSvg } from "../kicad/svgExport.cp";
 import { analyzeCedaReliability } from "../kicad/reliability.cp";
 import { auditCedaPdn } from "../kicad/pdnAudit.cp";
 import { analyzeCedaBatteryLife } from "../kicad/batteryLife.cp";
+import { auditCedaSpice } from "../kicad/spiceAudit.cp";
 import { writeFileSync } from "cap:fs";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
@@ -48,7 +49,7 @@ pub err McpError {
 }
 
 pub const MCP_PROTOCOL_VERSION: []const u8 = "2024-11-05";
-pub const MCP_SERVER_VERSION: []const u8 = "1.2.0";
+pub const MCP_SERVER_VERSION: []const u8 = "1.3.0";
 
 fn contains(hay: []const u8, needle: []const u8): bool {
     return std.mem.indexOf(u8, hay, needle) != null;
@@ -215,7 +216,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_battery_life\",\"description\":\"Estimate continuous/mixed battery runtime, deep-sleep standby days, 0-80% fast charge minutes & 24/7 annual electricity cost from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_executive_dossier\",\"description\":\"Orchestrate 8 CapEDA engines in <15ms to emit a unified 1-page Executive Hardware Dossier (Thermal, PDN, MTBF, BOM/Panel, Reflow FPY, Mass/Shipping & Compliance) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_diag_script\",\"description\":\"Generate runnable board-exact on-device factory bring-up self-test scripts (Linux ARM64 bash i2cdetect/lspci or ESP-IDF C99 I2C probe) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_export_ibom\",\"description\":\"Generate a zero-dependency single-file Interactive HTML BOM (ibom.html) with searchable LCSC table, persistent soldering checklist & live SVG PCB highlight from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_export_ibom\",\"description\":\"Generate a zero-dependency single-file Interactive HTML BOM (ibom.html) with searchable LCSC table, persistent soldering checklist & live SVG PCB highlight from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_spice_check\",\"description\":\"Verify analog circuit physics (Reset RC tau, I2C 400kHz rise time, Buck LC cutoff & RS-485 120R termination) and emit runnable SPICE 3f5 .cir netlist from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -753,6 +755,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer ib.~init();
             let js = ib.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_spice_check")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let sp = auditCedaSpice(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"spice_check_failed\"}", true);
+            };
+            defer sp.~init();
+            let js = sp.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }

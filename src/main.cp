@@ -21,6 +21,7 @@ import { renderKicadPcbToSvg } from "./kicad/svgExport.cp";
 import { analyzeCedaReliability } from "./kicad/reliability.cp";
 import { auditCedaPdn } from "./kicad/pdnAudit.cp";
 import { analyzeCedaBatteryLife } from "./kicad/batteryLife.cp";
+import { auditCedaSpice } from "./kicad/spiceAudit.cp";
 import { writeFileSync } from "cap:fs";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
@@ -84,7 +85,7 @@ fn readProcCmdline(alloc: std.mem.Allocator): OwnedBytes {
     return out;
 }
 
-pub const CAPEDA_VERSION: string = "1.2.0";
+pub const CAPEDA_VERSION: string = "1.3.0";
 pub const CAPEDA_DOMAIN: string = "eda.capdux.app";
 
 /// Open-source / private hardware licensing presets (OSHWA & CapEDA dual-track policy).
@@ -712,6 +713,21 @@ fn main() {
         let d = generateCedaExecutiveDossier(alloc, dsl.asSlice()) catch { printOut("Error: dossier failed"); return; };
         defer d.~init();
         let md = d.toMarkdown(alloc) catch { printOut("Error: failed to format dossier"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "spice-check")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda spice-check <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let sp = auditCedaSpice(alloc, dsl.asSlice()) catch { printOut("Error: spice audit failed"); return; };
+        defer sp.~init();
+        let md = sp.toMarkdown(alloc) catch { printOut("Error: failed to format spice report"); return; };
         defer md.~init();
         printOut(md.asSlice());
         return;

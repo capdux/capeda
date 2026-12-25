@@ -1,6 +1,6 @@
 # CapEDA (`eda.capdux.app`)
 
-[中文文档](README_zh.md) | [Performance Benchmark](doc/BENCHMARK.md) | [Voice Puck S31 Spec](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [CapHost S76 Spec](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md)
+[中文文档](README_zh.md) | [Performance Benchmark](doc/BENCHMARK.md) | [Voice Puck S31 Spec](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [CapHost S76 Spec](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md) | [CapSense P1 Spec](oss/examples/capsense-p1/CAPSENSE_P1_SPEC.md)
 
 **AI-Native Headless Electronic Design Automation (EDA) + Pure-Rust 3D Enclosure + Paid Expert Review + Verified Group Buy Platform**, built in pure **CP** on **Capdux Container** (`Dux` runtime), powered by headless **KiCad 11** (isolated OS worker pool) and ultra-lightweight pure-Rust **Sculta** 3D/STEP engine.
 
@@ -8,6 +8,7 @@
 
 1. **Flagship #1 — `Voice Puck S31`**: Ø76×39 mm CNC 6063 anodized aluminum tube + PA12 RF dome, dual Ø68 mm 4-layer circular PCBs (`ESP32-S31-WROOM-3U`, `ES7210` + `ES8311` + `NS4150`, 3-mic 120° array, 6× WS2812B DOA ring, screwless capacitive `VOL-`/`VOL+` touch springs). Both boards pass real KiCad 11 **`ERC = 0 (0 func warn) / DRC = 0 / Unconnected = 0 / Free 90° = 0`**.
 2. **Flagship #2 — `CapHost S76 Pocket`**: 84×84×28 mm R12 fanless 0 dBA CNC aluminum unibody + PA12 skylight, 76×76 mm 8 mm-chamfered 4-layer `RK3576` SOM carrier (`2×` 24-pin USB 3.2 Gen1 Type-C, `CH224K` 12V PD Sink, `TPS565201` 5V/5A sync buck, 4-lane Mini-HDMI 2.1, `M.2 2242` NVMe, `RTL8852BS` Wi-Fi 6 / BT 5.4, `HYM8563` RTC). Passes real KiCad 11 **`ERC = 0 (0 func warn) / DRC = 0 / Unconnected = 0 / Free 90° = 0`** + **7/7 IPC-2152 power rails PASS** + **IEC 62368-1 passive thermal PASS (41.7 °C case)**.
+3. **Flagship #3 — `CapSense P1`**: 68×54 mm 4-layer industrial environmental & human presence node (`ESP32-S3-WROOM-1`, Bosch `BME688` VOC/Temp/Humidity/Pressure, 24 GHz mmWave radar header, `SP3485EN` RS-485/Modbus with `120 Ω` termination & `SM712` ESD). Passes real KiCad 11 **`7/7 CERTIFIED_FOR_PRODUCTION` (`DFM 100/100`, `EMC 100/100`, `ERC = 0`, `DRC = 0`, `Qty100 ¥24.33`)**.
 
 ## Key Capabilities
 
@@ -115,10 +116,13 @@
 # Export zero-dependency offline Interactive HTML BOM (ibom.html) with live SVG PCB highlight & soldering checklist
 ./bin/capeda ibom oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/caphost_s76_ibom.html
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (32 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Verify analog physics (Reset RC tau, I2C 400kHz rise time, Buck LC cutoff, RS-485 120R) & emit SPICE 3f5 .cir deck
+./bin/capeda spice-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (33 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (104 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 32-tool MCP E2E & 47-suite tests
+# Unified 4-gate check (106 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 33-tool MCP E2E & 48-suite tests
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4
