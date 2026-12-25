@@ -56,7 +56,7 @@ test("1. Real KiCad 11 DFM Sign-Off Score & AI Self-Heal Plan on Flagship #1 & #
             expect_eq(pkt.actions.length(), 0);
         }
 
-        // 1B. CapHost S76 Carrier: 0 ERC(0w), 0 DRC, 0 Unconn, 7/7 power rails PASS, 8/12 diff pairs PASS (all 4 HDMI lanes!) -> >= 92 score
+        // 1B. CapHost S76 Carrier: 0 ERC(0w), 0 DRC, 0 Unconn, 7/7 power rails PASS, 10/12 diff pairs PASS (4/4 HDMI + PCIe REFCLK/RX/TX_SOM + USB_CAM_TX + 2/2 USB2) -> >= 96 score
         if (exists("temp/caphost-s76/carrier/board.kicad_pcb")) {
             let pcb = readFileOwned(alloc, "temp/caphost-s76/carrier/board.kicad_pcb")?;
             defer pcb.~init();
@@ -68,14 +68,14 @@ test("1. Real KiCad 11 DFM Sign-Off Score & AI Self-Heal Plan on Flagship #1 & #
             let pkt = generateHardwareReviewPacket(alloc, pcb.asSlice(), erc.asSlice(), drc.asSlice())?;
             defer pkt.~init();
 
-            expect_eq(pkt.score >= 92, true);
+            expect_eq(pkt.score >= 96, true);
             expect_eq(pkt.erc_errors, 0);
             expect_eq(pkt.erc_func_warnings, 0);
             expect_eq(pkt.drc_errors, 0);
             expect_eq(pkt.drc_unconnected, 0);
             expect_eq(pkt.power_rails_pass, 7);
             expect_eq(pkt.power_rails_fail, 0);
-            expect_eq(pkt.diff_pairs_pass >= 8, true);
+            expect_eq(pkt.diff_pairs_pass >= 10, true);
 
             let js = pkt.toJson(alloc)?;
             defer js.~init();

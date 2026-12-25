@@ -27,7 +27,7 @@ All three flagship production boards pass **real headless KiCad 11.0.0** (`kicad
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Voice Puck S31 — Mainboard** (Ø68 mm 4L) | 272 | 1,100 | 231 | **0 err / 0 func warn** | **0 err** | **0 / 0 / 0** | Filled | **6 / 6 PASS** | **2 / 2 PASS** (`100/100 PRODUCTION_READY`) |
 | **Voice Puck S31 — 3-Mic Ring** (Ø68 mm 4L) | 100 | 457 | 147 | **0 err / 0 func warn** | **0 err** | **0 / 0 / 0** | Filled | **4 / 4 PASS** | 0 (`100/100 PRODUCTION_READY`) |
-| **CapHost S76 — RK3576 Carrier** (76×76 mm 8 mm-chamfered 4L) | 334 | 2,503 | 410 | **0 err / 0 func warn** | **0 err** | **0 / 0 / 0** | Filled | **7 / 7 PASS** | **8 / 12 PASS** (4/4 HDMI 2.1, 2/2 USB2, `PCIE_REFCLK` 0.00 mm, `92/100`) |
+| **CapHost S76 — RK3576 Carrier** (76×76 mm 8 mm-chamfered 4L) | 334 | 2,749 | 408 | **0 err / 0 func warn** | **0 err** | **0 / 0 / 0** | Filled | **7 / 7 PASS** | **10 / 12 PASS** (4/4 HDMI 2.1, PCIe `REFCLK`/`RX`/`TX_SOM`, `USB_CAM_TX`, 2/2 USB2, **`96/100`**) |
 
 ---
 

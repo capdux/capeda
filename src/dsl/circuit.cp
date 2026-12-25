@@ -693,14 +693,14 @@ pub struct CircuitDesign {
 
         _.addComponent(d_esd1, "Protection:USBLC6-2SC6", "C7519", "USBLC6-HUB", "Package_TO_SOT_SMD:SOT-23-6", 29.5, 60.5, 0.0, 65, true)?;
         _.addComponent(u_sw1, "Power:TPS2553_2A", "C132291", "TPS2553-2A", "Package_TO_SOT_SMD:SOT-23-5", 29.5, 54.5, 0.0, 145, true)?;
-        _.addComponent(c_htxp, "Passive:C_0402_100nF", "C1525", "100nF-AC", "Capacitor_SMD:C_0402_1005Metric", 23.0, 60.5, 0.0, 1, true)?;
-        _.addComponent(c_htxn, "Passive:C_0402_100nF", "C1525", "100nF-AC", "Capacitor_SMD:C_0402_1005Metric", 23.0, 55.5, 0.0, 1, true)?;
+        _.addComponent(c_htxp, "Passive:C_0402_100nF", "C1525", "100nF-AC", "Capacitor_SMD:C_0402_1005Metric", 23.0, 57.0, 0.0, 1, true)?;
+        _.addComponent(c_htxn, "Passive:C_0402_100nF", "C1525", "100nF-AC", "Capacitor_SMD:C_0402_1005Metric", 23.0, 60.0, 0.0, 1, true)?;
         _.addComponent(r_hcc, "Passive:R_0402_22K", "C25768", "22k-Rp", "Resistor_SMD:R_0402_1005Metric", 35.5, 60.5, 0.0, 1, true)?;
 
         _.addComponent(d_esd2, "Protection:USBLC6-2SC6", "C7519", "USBLC6-CAM", "Package_TO_SOT_SMD:SOT-23-6", 45.0, 60.5, 0.0, 65, true)?;
         _.addComponent(u_sw2, "Power:TPS2553_1.5A", "C132291", "TPS2553-1.5A", "Package_TO_SOT_SMD:SOT-23-5", 45.0, 54.5, 0.0, 145, true)?;
-        _.addComponent(c_ctxp, "Passive:C_0402_100nF", "C1525", "100nF-AC", "Capacitor_SMD:C_0402_1005Metric", 39.0, 60.5, 0.0, 1, true)?;
-        _.addComponent(c_ctxn, "Passive:C_0402_100nF", "C1525", "100nF-AC", "Capacitor_SMD:C_0402_1005Metric", 39.0, 55.5, 0.0, 1, true)?;
+        _.addComponent(c_ctxp, "Passive:C_0402_100nF", "C1525", "100nF-AC", "Capacitor_SMD:C_0402_1005Metric", 39.0, 57.0, 0.0, 1, true)?;
+        _.addComponent(c_ctxn, "Passive:C_0402_100nF", "C1525", "100nF-AC", "Capacitor_SMD:C_0402_1005Metric", 39.0, 60.0, 0.0, 1, true)?;
         _.addComponent(r_ccc, "Passive:R_0402_22K", "C25768", "22k-Rp", "Resistor_SMD:R_0402_1005Metric", 51.0, 60.5, 0.0, 1, true)?;
 
         _.addComponent(d_esdh, "Protection:USBLC6-2SC6", "C7519", "ESD-HDMI", "Package_TO_SOT_SMD:SOT-23-6", 55.5, 53.5, 0.0, 65, true)?;
@@ -773,8 +773,8 @@ pub struct CircuitDesign {
         * = _.ensureNet("GND", true, 0)?;
 
         _.addComponent(j_nvme, "Connector:M2_KeyM_2242", "C2895410", "M2-2242-NVME", "CapHost:M2_KeyM_2242", 36.0, 12.0, 0.0, 185, true)?;
-        _.addComponent(c_ptxp, "Passive:C_0402_100nF", "C1525", "100nF-PCIE", "Capacitor_SMD:C_0402_1005Metric", 31.5, 18.5, 0.0, 1, true)?;
-        _.addComponent(c_ptxn, "Passive:C_0402_100nF", "C1525", "100nF-PCIE", "Capacitor_SMD:C_0402_1005Metric", 40.5, 18.5, 0.0, 1, true)?;
+        _.addComponent(c_ptxp, "Passive:C_0402_100nF", "C1525", "100nF-PCIE", "Capacitor_SMD:C_0402_1005Metric", 40.5, 19.0, 0.0, 1, true)?;
+        _.addComponent(c_ptxn, "Passive:C_0402_100nF", "C1525", "100nF-PCIE", "Capacitor_SMD:C_0402_1005Metric", 35.5, 19.0, 0.0, 1, true)?;
         _.addComponent(c_nvme, "Passive:C_0603_10uF", "C19702", "10uF", "Capacitor_SMD:C_0603_1608Metric", 50.5, 15.5, 0.0, 4, true)?;
         _.addComponent(u_wifi, "RF:RTL8852BS_WiFi6_BT54", "C5122556", "RTL8852BS-W6", "CapHost:WiFi6_RTL8852BS", 63.0, 20.5, 0.0, 2800, true)?;
         _.addComponent(j_ant0, "Connector:IPEX_MHF4_ANT0", "C88373", "IPEX4-ANT0", "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical", 58.0, 8.5, 0.0, 55, true)?;

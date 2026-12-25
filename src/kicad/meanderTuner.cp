@@ -296,6 +296,8 @@ pub fn tuneDiffPairMeanders(
             neg_name = std.fmt.bufPrint(&neg_buf, "{s}_DM", .{pos_name[0 .. pos_name.len - 3]}) catch "";
         } else if (endsWith(pos_name, "_P") && pos_name.len + 1 <= neg_buf.len) {
             neg_name = std.fmt.bufPrint(&neg_buf, "{s}_N", .{pos_name[0 .. pos_name.len - 2]}) catch "";
+        } else if (endsWith(pos_name, "XP") && pos_name.len + 1 <= neg_buf.len) {
+            neg_name = std.fmt.bufPrint(&neg_buf, "{s}XN", .{pos_name[0 .. pos_name.len - 2]}) catch "";
         }
         if (neg_name.len == 0) continue;
         const neg_code = design.findNetCode(neg_name);
