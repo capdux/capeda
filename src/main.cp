@@ -22,6 +22,7 @@ import { auditCedaBom } from "./mfg/bomAudit.cp";
 import { certifyCedaProduction } from "./mfg/certify.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
+import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
 
 @c extern fn read(fd: i32, buf: *!, count: usize): isize;
 @c extern fn write(fd: i32, buf: *const !, count: usize): isize;
@@ -196,6 +197,7 @@ fn printUsage() {
     printOut("  capeda bom-audit <file.ceda>");
     printOut("  capeda fit-check <file.ceda>");
     printOut("  capeda check-blocks <file.ceda>       (@eda/* dependency & stackup pre-flight check)");
+    printOut("  capeda synth \"<prompt>\"               (Natural-language -> verified .ceda synthesizer)");
     printOut("  capeda certify <file.ceda> <out_dir>  (6-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -449,6 +451,25 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc, ceda_p) catch {
             printOut("Error: failed to format fit-check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "synth")) {
+        const prompt = it.next() ?? "";
+        if (prompt.len == 0) {
+            printOut("Error: capeda synth \"<natural language hardware description>\"");
+            return;
+        }
+        let s = synthesizeCedaFromPrompt(alloc, prompt) catch {
+            printOut("Error: failed to synthesize .ceda from prompt");
+            return;
+        };
+        defer s.~init();
+        let md = s.toMarkdown(alloc) catch {
+            printOut("Error: failed to format synthesized design");
             return;
         };
         defer md.~init();

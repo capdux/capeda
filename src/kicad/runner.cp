@@ -154,14 +154,14 @@ fn containsStr(hay: []const u8, needle: []const u8): bool {
 pub fn runErcCheck(alloc: std.mem.Allocator, design: &CircuitDesign): CheckReport!RunnerError {
     let rep = CheckReport.init(alloc);
 
-    // 1. Verify GND & 3V3 rails exist and have >= 2 connected pins
+    // 1. Verify GND & 3.3V rails exist and have >= 2 connected pins
     let gnd_pins: u32 = 0;
     let v33_pins: u32 = 0;
     let i: usize = 0;
     while (i < design.connections.length()) : (i += 1) {
         const net = design.connNetAt(i);
         if (eqStr(net, "GND")) gnd_pins += 1;
-        if (eqStr(net, "3V3")) v33_pins += 1;
+        if (eqStr(net, "3V3") || eqStr(net, "VDD_3V3") || eqStr(net, "VDD_DIG_3V3") || eqStr(net, "VDD_ANA_3V3")) v33_pins += 1;
     }
 
     if (gnd_pins < 2) {
@@ -171,16 +171,19 @@ pub fn runErcCheck(alloc: std.mem.Allocator, design: &CircuitDesign): CheckRepor
         rep.addDiag(DiagSeverity.Error, DiagKind.ErcUnconnectedPower, "ERC002", "3V3 power rail has fewer than 2 connected pins", "Connect 3.3V regulator output to MCU VDD", -1, 0.0, 0.0)?;
     }
 
-    // 2. Verify USB-C has >= 2x 5.1k CC resistors
+    // 2. Verify USB-C has >= 2x 5.1k CC resistors OR a dedicated USB-PD controller (e.g. CH224K)
     let has_usbc = false;
+    let has_pd_ic = false;
     let cc_cnt: u32 = 0;
     let ci: usize = 0;
     while (ci < design.components.length()) : (ci += 1) {
-        if (containsStr(design.compPartIdAt(ci), "USB_C")) has_usbc = true;
+        const pid = design.compPartIdAt(ci);
+        if (containsStr(pid, "USB_C")) has_usbc = true;
+        if (containsStr(pid, "CH224K") || containsStr(pid, "PD12V")) has_pd_ic = true;
         const v = design.compValueAt(ci);
         if (eqStr(v, "5.1k") || eqStr(v, "5.1K")) cc_cnt += 1;
     }
-    if (has_usbc && cc_cnt < 2) {
+    if (has_usbc && !has_pd_ic && cc_cnt < 2) {
         rep.addDiag(DiagSeverity.Error, DiagKind.ErcMissingUsbCc, "ERC003", "USB-C receptacle missing dual 5.1k CC pull-down resistors", "Add 2x 5.1k 0402 resistors on CC1 and CC2 to GND", -1, 0.0, 0.0)?;
     }
 
@@ -238,12 +241,13 @@ pub fn runDrcCheck(alloc: std.mem.Allocator, design: &CircuitDesign): CheckRepor
         }
     }
 
-    // 4. Verify RF MCU has AntennaKeepout constraint
+    // 4. Verify onboard-antenna RF MCU has AntennaKeepout constraint (external IPEX -3U modules route RF off-board)
     let has_rf_mcu = false;
     let has_keepout = false;
     let k: usize = 0;
     while (k < design.components.length()) : (k += 1) {
-        if (containsStr(design.compPartIdAt(k), "ESP32")) has_rf_mcu = true;
+        const pid = design.compPartIdAt(k);
+        if (containsStr(pid, "ESP32") && !containsStr(pid, "WROOM-3U") && !containsStr(pid, "IPEX")) has_rf_mcu = true;
     }
     let m_idx: usize = 0;
     while (m_idx < design.constraints.length()) : (m_idx += 1) {

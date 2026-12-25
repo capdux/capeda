@@ -9,6 +9,7 @@ import std from "std";
 import { OwnedBytes } from "cap:col";
 import { parseCircuitDsl } from "../dsl/circuit.cp";
 import { validateBlockComposition } from "../dsl/blockRegistry.cp";
+import { synthesizeCedaFromPrompt } from "../dsl/synthesizer.cp";
 import { runErcCheck, runDrcCheck } from "../kicad/runner.cp";
 import { routeDesignManhattan } from "../kicad/router.cp";
 import { readFileOwned } from "../kicad/partStore.cp";
@@ -174,7 +175,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_bom_audit\",\"description\":\"Audit JLCPCB LCSC part validity, Basic vs Extended SMT feeder fees & landed PCBA unit cost at qty 5/20/100\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_enclosure_fit\",\"description\":\"Audit exact PCB-to-CNC-enclosure mechanical fit (corner fillet clearance, edge port Z-alignment & RF Faraday window)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_certify_production\",\"description\":\"Run full 6-dimension industrial production hardware certification (KiCad 11 ERC/DRC, SI, DFM score, Thermal, Power Margin, BOM/LCSC, CNC Fit) and emit SHA-256 certificate\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"ceda_path\":{{\"type\":\"string\"}},\"out_dir\":{{\"type\":\"string\"}}}},\"required\":[\"ceda_path\",\"out_dir\"]}}}}," ++
-            "{{\"name\":\"eda_check_block_deps\",\"description\":\"Pre-flight validate @eda/* block composition in <1ms (unknown blocks, 4L stackup, 5V/3.3V power source, host MCU, dual-host & family conflicts)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_check_block_deps\",\"description\":\"Pre-flight validate @eda/* block composition in <1ms (unknown blocks, 4L stackup, 5V/3.3V power source, host MCU, dual-host & family conflicts)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_synthesize_ceda\",\"description\":\"Synthesize a verified, zero-hallucination .ceda Code-as-Circuit design from natural-language Chinese/English prompt with BOM cost & thermal estimate\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"prompt\":{{\"type\":\"string\"}}}},\"required\":[\"prompt\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -419,6 +421,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer rep.~init();
             let js = rep.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_synthesize_ceda")) {
+            let pr_opt = extractJsonString(alloc, req_line, "prompt");
+            if (pr_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing prompt\"}", true);
+            let pr = pr_opt ?? OwnedBytes.init(alloc);
+            defer pr.~init();
+            let s = synthesizeCedaFromPrompt(alloc, pr.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"synthesis_failed\"}", true);
+            };
+            defer s.~init();
+            let js = s.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }
