@@ -88,10 +88,13 @@
 # Audit multi-board FPC/B2B pin-to-pin continuity, XY concentricity & GND shielding between two .ceda boards
 ./bin/capeda harness oss/examples/voice-puck-s31/voice_puck_main.ceda oss/examples/voice-puck-s31/voice_puck_mic.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (23 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Predict Telcordia SR-332 FIT & Arrhenius 25C/40C continuous MTBF + 3-year warranty spare reserve
+./bin/capeda mtbf oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (24 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 23-tool MCP E2E & 36-suite tests (0 leaks)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 24-tool MCP E2E & 37-suite tests (0 leaks)
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

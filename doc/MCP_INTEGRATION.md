@@ -1,6 +1,6 @@
 # CapEDA Native MCP Integration Guide (CapClaw / Claude Code / AI Agents)
 
-CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **23 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
+CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **24 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
 
 ---
 
@@ -27,7 +27,7 @@ python3 scripts/mcp_e2e_smoke.py
 
 ---
 
-## 2. Complete 23-Tool Production Hardware Catalog
+## 2. Complete 24-Tool Production Hardware Catalog
 
 | # | Tool Name | Purpose | Typical Latency |
 |---:|---|---|---:|
@@ -54,6 +54,7 @@ python3 scripts/mcp_e2e_smoke.py
 | 21 | `eda_generate_rfq` | Generate bilingual CN+EN JLCPCB PCB/SMT + Shenzhen CNC aluminum & PA12 factory RFQ sheet | `< 4 ms` |
 | 22 | `eda_test_fixture` | Generate ICT Bed-of-Nails pogo-pin test points, coverage %, FCT cycle time & CNC jig NRE | `< 4 ms` |
 | 23 | `eda_audit_harness` | Audit multi-board FPC/B2B pin-to-pin continuity, XY concentricity & GND shield ratio | `< 5 ms` |
+| 24 | `eda_reliability_mtbf` | Predict Telcordia SR-332 FIT, Arrhenius 25°C/40°C MTBF & 3-year warranty spare reserve | `< 6 ms` |
 
 ---
 
