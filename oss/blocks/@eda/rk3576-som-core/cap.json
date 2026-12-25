@@ -1,0 +1,14 @@
+{
+  "name": "@eda/rk3576-som-core",
+  "ver": "0.9.5",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "family": "rk3576",
+  "min_layers": 4,
+  "provides_rails": [],
+  "requires_rails": ["VSYS_5V", "VDD_3V3"],
+  "description": "RK3576 8-core ARM Linux SOM mezzanine carrier core with HYM8563 RTC, 32.768kHz crystal, BAT54C backup & CR1220 battery",
+  "verified_lcsc": ["C2913202", "C19702", "C14331", "C32346", "C37704", "C1525", "C70377", "C25900", "C318884"],
+  "registry": "https://capdux.org"
+}

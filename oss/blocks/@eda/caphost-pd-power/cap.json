@@ -1,0 +1,14 @@
+{
+  "name": "@eda/caphost-pd-power",
+  "ver": "0.9.5",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "family": "rk3576",
+  "min_layers": 4,
+  "provides_rails": ["VBUS_PD_12V", "VSYS_5V", "VDD_3V3"],
+  "requires_rails": [],
+  "description": "USB-C 12V PD Sink (CH224K ESSOP-10) + TI TPS565201 5V/5A Sync Buck (59% peak util) + TLV62569 3.3V/2A Buck power tree",
+  "verified_lcsc": ["C2765186", "C970725", "C11702", "C52923", "C25768", "C13585", "C160000", "C1525", "C25796", "C25744", "C167220", "C2990944", "C25741", "C25767", "C19702"],
+  "registry": "https://capdux.org"
+}

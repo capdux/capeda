@@ -1,0 +1,15 @@
+{
+  "name": "@eda/caphost-io-ports",
+  "ver": "0.9.5",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "family": "rk3576",
+  "min_layers": 4,
+  "provides_rails": ["VBUS_HUB_5V", "VBUS_CAM_5V"],
+  "requires_rails": ["VSYS_5V", "VDD_3V3"],
+  "requires_host": "@eda/rk3576-som-core",
+  "description": "Dual 24-pin USB 3.2 Gen1 Type-C (100nF TX AC coupling, TPS2553 current-limit switches) + 4-lane Mini-HDMI 2.1 + 1N5819W backfeed protection",
+  "verified_lcsc": ["C2927038", "C2895432", "C7519", "C132291", "C1525", "C25768", "C8598"],
+  "registry": "https://capdux.org"
+}

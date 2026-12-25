@@ -1,0 +1,14 @@
+{
+  "name": "@eda/s31-mic-ring-3ch",
+  "ver": "0.9.5",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "family": "esp32-s31-daughter",
+  "min_layers": 4,
+  "provides_rails": [],
+  "requires_rails": ["VBUS_5V", "VDD_ANA_3V3"],
+  "description": "120-degree 3-channel bottom-port analog MEMS mic ring + 6x WS2812B DOA LEDs + AO3401A power gate + screwless capacitive VOL+/- touch springs",
+  "verified_lcsc": ["C2895154", "C1525", "C318884", "C15127", "C78284", "C2976072", "C2856800"],
+  "registry": "https://capdux.org"
+}

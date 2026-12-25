@@ -52,10 +52,13 @@
 # PCB-to-CNC-Enclosure Mechanical Fit, Corner Fillet Clearance & Port Z-Alignment Audit
 ./bin/capeda fit-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (11 live hardware tools) for CapClaw / Claude Code / AI agents
+# Pre-flight @eda/* block dependency, voltage domain & 4-layer stackup check (<1 ms)
+./bin/capeda check-blocks oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (12 live hardware tools) for CapClaw / Claude Code / AI agents
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 24-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 25-suite parallel tests (0 bytes leaked)
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

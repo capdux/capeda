@@ -1,0 +1,15 @@
+{
+  "name": "@eda/s31-audio-aec",
+  "ver": "0.9.5",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "family": "esp32-s31",
+  "min_layers": 4,
+  "provides_rails": [],
+  "requires_rails": ["VDD_ANA_3V3", "VDD_DIG_3V3", "VBUS_5V"],
+  "requires_host": "@eda/esp32-s31-core",
+  "description": "ES7210 4-ch TDM ADC + ES8311 DAC + NS4150 3W Class-D amp with hardware pre-amp AEC reference loopback",
+  "verified_lcsc": ["C2920991", "C2920990", "C84965", "C295747", "C17168", "C25744", "C19702", "C52923", "C1525"],
+  "registry": "https://capdux.org"
+}

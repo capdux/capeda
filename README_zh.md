@@ -52,10 +52,13 @@
 # PCB 与 CNC/MJF 外壳机械公差、内圆角切角净空、端口 Z 轴齐平与 RF 射频天窗干涉校核
 ./bin/capeda fit-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（11 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
+# <1ms 预检 @eda/* 积木依赖、供电域、双主控冲突与 4 层板层数契约
+./bin/capeda check-blocks oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（12 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 24 套件并行回归（0 字节泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 25 套件并行回归（0 字节泄漏）
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

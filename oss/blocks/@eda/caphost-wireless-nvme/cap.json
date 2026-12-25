@@ -1,0 +1,15 @@
+{
+  "name": "@eda/caphost-wireless-nvme",
+  "ver": "0.9.5",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "family": "rk3576",
+  "min_layers": 4,
+  "provides_rails": [],
+  "requires_rails": ["VSYS_5V", "VDD_3V3"],
+  "requires_host": "@eda/rk3576-som-core",
+  "description": "M.2 2242 Key-M NVMe PCIe Gen2x1 (100nF TX AC coupling) + RTL8852BS Wi-Fi 6 / BT 5.4 + dual IPEX MHF4 RF + 3x WS2812B status bar",
+  "verified_lcsc": ["C2895410", "C1525", "C19702", "C5122556", "C88373", "C2976072"],
+  "registry": "https://capdux.org"
+}

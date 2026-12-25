@@ -1,0 +1,14 @@
+{
+  "name": "@eda/s31-power-mute",
+  "ver": "0.9.5",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "family": "esp32-s31",
+  "min_layers": 4,
+  "provides_rails": ["VBUS_5V"],
+  "requires_rails": ["VDD_ANA_3V3"],
+  "description": "Hardware DPDT physical microphone mute switch with 2.2k bleed resistor, external 5V header & 12-pin FPC bridge to 3-Mic Ring",
+  "verified_lcsc": ["C17888", "C295747", "C128955", "C25879", "C2856800"],
+  "registry": "https://capdux.org"
+}

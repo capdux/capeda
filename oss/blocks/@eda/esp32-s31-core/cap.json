@@ -1,0 +1,14 @@
+{
+  "name": "@eda/esp32-s31-core",
+  "ver": "0.9.5",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "family": "esp32-s31",
+  "min_layers": 4,
+  "provides_rails": ["VDD_DIG_3V3", "VDD_ANA_3V3", "VBUS_5V"],
+  "requires_rails": ["VBUS_5V"],
+  "description": "ESP32-S31-WROOM-3U Wi-Fi 6 + BT 5.4 core block with dual LDO (digital/analog isolation), USB-C 16P ESD & IPEX RF connector",
+  "verified_lcsc": ["C2913202", "C82942", "C2765186", "C7519", "C25905", "C25744", "C1525", "C19702", "C318884", "C295747"],
+  "registry": "https://capdux.org"
+}
