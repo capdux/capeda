@@ -18,6 +18,7 @@ import { analyzeCedaThermal } from "../kicad/thermalBudget.cp";
 import { solveJlcpcbStackup } from "../kicad/stackup.cp";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
+import { certifyCedaProduction } from "../mfg/certify.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
@@ -170,7 +171,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_thermal_budget\",\"description\":\"Analyze power-tree regulator current margins, steady-state passive aluminum enclosure temperature (IEC 62368-1 <=48C) & SoC junction temp (<=85C)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_impedance_stackup\",\"description\":\"Solve exact JLCPCB 4-layer controlled-impedance microstrip & differential widths (50-ohm RF, 85-ohm PCIe, 90-ohm USB, 100-ohm HDMI)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"stackup\":{{\"type\":\"string\"}}}}}}}}," ++
             "{{\"name\":\"eda_bom_audit\",\"description\":\"Audit JLCPCB LCSC part validity, Basic vs Extended SMT feeder fees & landed PCBA unit cost at qty 5/20/100\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_enclosure_fit\",\"description\":\"Audit exact PCB-to-CNC-enclosure mechanical fit (corner fillet clearance, edge port Z-alignment & RF Faraday window)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_enclosure_fit\",\"description\":\"Audit exact PCB-to-CNC-enclosure mechanical fit (corner fillet clearance, edge port Z-alignment & RF Faraday window)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_certify_production\",\"description\":\"Run full 6-dimension industrial production hardware certification (KiCad 11 ERC/DRC, SI, DFM score, Thermal, Power Margin, BOM/LCSC, CNC Fit) and emit SHA-256 certificate\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"ceda_path\":{{\"type\":\"string\"}},\"out_dir\":{{\"type\":\"string\"}}}},\"required\":[\"ceda_path\",\"out_dir\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -381,6 +383,26 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer rep.~init();
             let js = rep.toJson(alloc, "mcp-design") catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_certify_production")) {
+            let p_opt = extractJsonString(alloc, req_line, "ceda_path");
+            let o_opt = extractJsonString(alloc, req_line, "out_dir");
+            if (p_opt == null || o_opt == null) {
+                if (p_opt != null) { let p0 = p_opt ?? OwnedBytes.init(alloc); p0.~init(); }
+                if (o_opt != null) { let o0 = o_opt ?? OwnedBytes.init(alloc); o0.~init(); }
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing ceda_path or out_dir\"}", true);
+            }
+            let cp = p_opt ?? OwnedBytes.init(alloc);
+            defer cp.~init();
+            let od = o_opt ?? OwnedBytes.init(alloc);
+            defer od.~init();
+            const cert = certifyCedaProduction(alloc, cp.asSlice(), od.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"certification_failed\"}", true);
+            };
+            let js = cert.toJson(alloc, cp.asSlice()) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }

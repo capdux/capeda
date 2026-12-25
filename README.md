@@ -19,11 +19,14 @@
 ## Quick Start
 
 ```bash
-# Build native capeda CLI (v0.9.0)
+# Build native capeda CLI (v0.9.5)
 /root/.cap/bin/cap build
 
 # Environment health check
 ./bin/capeda doctor
+
+# One-command 6-Dimension Production Hardware Certification (KiCad 11 + SI + Thermal + Power + BOM + CNC Fit + SHA-256)
+./bin/capeda certify oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/cert-out
 
 # One-command turnkey JLCPCB build (KiCad 11 ERC/DRC + Gerbers + BOM/CPL + SI Audit + SHA-256)
 ./bin/capeda build oss/examples/voice-puck-s31/voice_puck_mic.ceda temp/out
@@ -49,10 +52,10 @@
 # PCB-to-CNC-Enclosure Mechanical Fit, Corner Fillet Clearance & Port Z-Alignment Audit
 ./bin/capeda fit-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (10 live hardware tools) for CapClaw / Claude Code / AI agents
+# Launch native stdio MCP (JSON-RPC 2.0) server (11 live hardware tools) for CapClaw / Claude Code / AI agents
 ./bin/capeda mcp
 
-# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 23-suite parallel tests (0 bytes leaked)
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 24-suite parallel tests (0 bytes leaked)
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

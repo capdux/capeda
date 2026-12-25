@@ -19,11 +19,14 @@
 ## 快速开始
 
 ```bash
-# 编译原生 capeda CLI (v0.9.0)
+# 编译原生 capeda CLI (v0.9.5)
 /root/.cap/bin/cap build
 
 # 本地环境一键体检
 ./bin/capeda doctor
+
+# 一键 6 维量产硬件认证（真实 KiCad 11 + 高速 SI + 电源树 + 铝壳散热 + 嘉立创 BOM + CNC 干涉 + SHA-256 证书）
+./bin/capeda certify oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/cert-out
 
 # 一键发厂打包（真实 KiCad 11 ERC/DRC + Gerber/钻孔 + BOM/CPL + 高速 SI + SHA-256 清单）
 ./bin/capeda build oss/examples/voice-puck-s31/voice_puck_mic.ceda temp/out
@@ -49,10 +52,10 @@
 # PCB 与 CNC/MJF 外壳机械公差、内圆角切角净空、端口 Z 轴齐平与 RF 射频天窗干涉校核
 ./bin/capeda fit-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（满编 10 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（11 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 23 套件并行回归（0 字节泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 24 套件并行回归（0 字节泄漏）
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

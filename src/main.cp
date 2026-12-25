@@ -19,6 +19,7 @@ import { solveJlcpcbStackup } from "./kicad/stackup.cp";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
 import { auditCedaBom } from "./mfg/bomAudit.cp";
+import { certifyCedaProduction } from "./mfg/certify.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 
 @c extern fn read(fd: i32, buf: *!, count: usize): isize;
@@ -193,6 +194,7 @@ fn printUsage() {
     printOut("  capeda stackup [JLC04161H-7628|JLC04161H-3313|JLC04121H-3313]");
     printOut("  capeda bom-audit <file.ceda>");
     printOut("  capeda fit-check <file.ceda>");
+    printOut("  capeda certify <file.ceda> <out_dir>  (6-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
 
@@ -445,6 +447,25 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc, ceda_p) catch {
             printOut("Error: failed to format fit-check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "certify")) {
+        const ceda_p = it.next() ?? "";
+        const out_d = it.next() ?? "";
+        if (ceda_p.len == 0 || out_d.len == 0) {
+            printOut("Error: capeda certify <file.ceda> <out_dir>");
+            return;
+        }
+        const cert = certifyCedaProduction(alloc, ceda_p, out_d) catch {
+            printOut("Error: 6-dimension production certification failed");
+            return;
+        };
+        let md = cert.toMarkdown(alloc, ceda_p) catch {
+            printOut("Error: failed to format production certificate");
             return;
         };
         defer md.~init();
