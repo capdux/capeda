@@ -13,8 +13,10 @@ import { readFileOwned } from "./kicad/partStore.cp";
 import { resolveHeadlessKicadCli } from "./kicad/realKicad.cp";
 import { auditKicadPcbSi } from "./kicad/siAudit.cp";
 import { generateHardwareReviewPacket } from "./kicad/aiAdvisor.cp";
+import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
 
+@c extern fn read(fd: i32, buf: *!, count: usize): isize;
 @c extern fn write(fd: i32, buf: *const !, count: usize): isize;
 @c extern fn fopen(path: [*:0]const u8, mode: [*:0]const u8): *!?;
 @c extern fn fread(ptr: *!, size: usize, nmemb: usize, stream: *!): usize;
@@ -181,6 +183,7 @@ fn printUsage() {
     printOut("  capeda build <file.ceda> <out_dir>");
     printOut("  capeda audit <board.kicad_pcb>");
     printOut("  capeda review <board.kicad_pcb> [real_erc.json] [real_drc.json]");
+    printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
 
 fn runDoctor() {
@@ -198,6 +201,50 @@ fn runDoctor() {
     printOut(if (has_host) "  [OK] Flagship #2 CapHost S76 Pocket (.ceda)" else "  [WARN] CapHost S76 example missing");
 }
 
+fn runMcpLoop(alloc: std.mem.Allocator) {
+    let line_buf = OwnedBytes.init(alloc);
+    defer line_buf.~init();
+    let ch_buf: [1]u8 = undefined;
+    while (true) {
+        let nr: isize = 0;
+        unsafe {
+            nr = read(0, @ptrCast(&ch_buf), 1);
+        }
+        if (nr <= 0) {
+            if (line_buf.length() > 0) {
+                let resp = handleMcpJsonRpc(alloc, line_buf.asSlice()) catch break;
+                defer resp.~init();
+                if (resp.length() > 0) printOut(resp.asSlice());
+            }
+            break;
+        }
+        if (ch_buf[0] == '\n') {
+            if (line_buf.length() > 0) {
+                let resp = handleMcpJsonRpc(alloc, line_buf.asSlice()) catch {
+                    line_buf.clear();
+                    continue;
+                };
+                defer resp.~init();
+                if (resp.length() > 0) printOut(resp.asSlice());
+                line_buf.clear();
+            }
+        } else if (ch_buf[0] != '\r') {
+            line_buf.appendByte(ch_buf[0]) catch break;
+        }
+    }
+}
+
+fn printDefaultSummary() {
+    const spec = defaultEsp32VoiceBoxSpec();
+    const tier = classifyReviewTier(spec);
+    const review_fee = reviewPriceCnyCents(tier);
+    const q100 = estimateGroupBuy(spec, 100, 1500);
+    printUsage();
+    printOut("Recommended Block License: " + hardwareLicenseId(HardwareLicense.CernOhlW));
+    * = review_fee;
+    * = q100;
+}
+
 fn main() {
     const alloc = std.heap.page_allocator;
     let cmdline = readProcCmdline(alloc);
@@ -207,14 +254,7 @@ fn main() {
     * = it.next(); // skip argv[0]
     const cmd_opt = it.next();
     if (cmd_opt == null || (cmd_opt ?? "").len == 0) {
-        const spec = defaultEsp32VoiceBoxSpec();
-        const tier = classifyReviewTier(spec);
-        const review_fee = reviewPriceCnyCents(tier);
-        const q100 = estimateGroupBuy(spec, 100, 1500);
-        printUsage();
-        printOut("Recommended Block License: " + hardwareLicenseId(HardwareLicense.CernOhlW));
-        * = review_fee;
-        * = q100;
+        printDefaultSummary();
         return;
     }
 
@@ -225,6 +265,10 @@ fn main() {
     }
     if (std.mem.eql(u8, cmd, "doctor")) {
         runDoctor();
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "mcp")) {
+        runMcpLoop(alloc);
         return;
     }
     if (std.mem.eql(u8, cmd, "audit")) {

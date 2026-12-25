@@ -31,8 +31,14 @@
 # High-Speed SI / Diff-Pair / IPC-2152 Power Width Audit on any KiCad 8/9/11 PCB
 ./bin/capeda audit temp/caphost-s76/carrier/board.kicad_pcb
 
-# Static Strict-RAII gate & full 16-suite parallel tests (0 bytes leaked)
-/root/.cap/bin/cpc brief --strict-raii src/main.cp
+# AI Hardware DFM Readiness Sign-Off Score (0-100) & Actionable Fix Plan
+./bin/capeda review temp/caphost-s76/carrier/board.kicad_pcb temp/caphost-s76/carrier/real_erc.json temp/caphost-s76/carrier/real_drc.json
+
+# Launch native stdio MCP (JSON-RPC 2.0) server for CapClaw / Claude Code / AI agents
+./bin/capeda mcp
+
+# Unified 4-gate check (Strict-RAII, <=1500 lines, OSS hygiene, Web JS) & 18-suite parallel tests (0 bytes leaked)
+python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```
 

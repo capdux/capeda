@@ -1,0 +1,310 @@
+// src/mcp/server.cp
+// Native Model Context Protocol (MCP / JSON-RPC 2.0) Headless Hardware Design Server.
+// Exposes CapEDA's real deterministic hardware synthesis, KiCad 11 ERC/DRC, 45-deg router,
+// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 5 callable MCP tools
+// for CapClaw and external AI coding agents over stdio (`capeda mcp`) or HTTP.
+// 100% Strict-RAII compliant (zero raw manual heap allocations).
+
+import std from "std";
+import { OwnedBytes } from "cap:col";
+import { parseCircuitDsl } from "../dsl/circuit.cp";
+import { runErcCheck, runDrcCheck } from "../kicad/runner.cp";
+import { routeDesignManhattan } from "../kicad/router.cp";
+import { readFileOwned } from "../kicad/partStore.cp";
+import { auditKicadPcbSi } from "../kicad/siAudit.cp";
+import { generateHardwareReviewPacket } from "../kicad/aiAdvisor.cp";
+import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
+
+pub err McpError {
+    OutOfMemory,
+}
+
+pub const MCP_PROTOCOL_VERSION: []const u8 = "2024-11-05";
+pub const MCP_SERVER_VERSION: []const u8 = "0.9.0";
+
+fn contains(hay: []const u8, needle: []const u8): bool {
+    return std.mem.indexOf(u8, hay, needle) != null;
+}
+
+/// Extracts raw JSON-RPC `id` token (either integer `123` or quoted `"req-1"`).
+fn extractJsonId(req: []const u8): []const u8 {
+    const key = "\"id\":";
+    const pos = std.mem.indexOf(u8, req, key) ?? return "null";
+    let i = pos + key.len;
+    while (i < req.len && (req[i] == ' ' || req[i] == '\t')) : (i += 1) {}
+    if (i >= req.len) return "null";
+    if (req[i] == '"') {
+        const start = i;
+        i += 1;
+        while (i < req.len && req[i] != '"') : (i += 1) {
+            if (req[i] == '\\' && i + 1 < req.len) i += 1;
+        }
+        if (i < req.len) return req[start .. i + 1];
+        return "null";
+    }
+    const start = i;
+    while (i < req.len && ((req[i] >= '0' && req[i] <= '9') || req[i] == '-')) : (i += 1) {}
+    if (i > start) return req[start..i];
+    return "null";
+}
+
+/// Extracts and unescapes a JSON string value for `"key": "..."` into `out`.
+fn extractJsonString(alloc: std.mem.Allocator, req: []const u8, key_name: []const u8): OwnedBytes? {
+    let pat = OwnedBytes.init(alloc);
+    defer pat.~init();
+    pat.appendFmt("\"{s}\"", .{key_name}) catch return null;
+    const pos = std.mem.indexOf(u8, req, pat.asSlice()) ?? return null;
+    let i = pos + pat.length();
+    while (i < req.len && (req[i] == ' ' || req[i] == '\t' || req[i] == ':')) : (i += 1) {}
+    if (i >= req.len || req[i] != '"') return null;
+    i += 1;
+    let val = OwnedBytes.init(alloc);
+    while (i < req.len && req[i] != '"') : (i += 1) {
+        if (req[i] == '\\' && i + 1 < req.len) {
+            i += 1;
+            const esc = req[i];
+            const ch: u8 = switch (esc) {
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                '"' => '"',
+                '\\' => '\\',
+                else => esc,
+            };
+            val.appendByte(ch) catch {
+                val.~init();
+                return null;
+            };
+        } else {
+            val.appendByte(req[i]) catch {
+                val.~init();
+                return null;
+            };
+        }
+    }
+    return val;
+}
+
+fn appendJsonEscaped(out: *OwnedBytes, raw: []const u8): void!McpError {
+    let i: usize = 0;
+    while (i < raw.len) : (i += 1) {
+        const c = raw[i];
+        if (c == '"') {
+            out.appendSlice("\\\"") catch return McpError.OutOfMemory;
+        } else if (c == '\\') {
+            out.appendSlice("\\\\") catch return McpError.OutOfMemory;
+        } else if (c == '\n') {
+            out.appendSlice("\\n") catch return McpError.OutOfMemory;
+        } else if (c == '\r') {
+            out.appendSlice("\\r") catch return McpError.OutOfMemory;
+        } else if (c == '\t') {
+            out.appendSlice("\\t") catch return McpError.OutOfMemory;
+        } else {
+            out.appendByte(c) catch return McpError.OutOfMemory;
+        }
+    }
+}
+
+fn wrapToolTextResult(alloc: std.mem.Allocator, id_tok: []const u8, text_body: []const u8, is_error: bool): OwnedBytes!McpError {
+    let out = OwnedBytes.init(alloc);
+    const err_flag: []const u8 = if (is_error) "true" else "false";
+    out.appendFmt(
+        "{{\"jsonrpc\":\"2.0\",\"id\":{s},\"result\":{{\"isError\":{s},\"content\":[{{\"type\":\"text\",\"text\":\"",
+        .{ id_tok, err_flag },
+    ) catch return McpError.OutOfMemory;
+    appendJsonEscaped(&out, text_body)?;
+    out.appendSlice("\"}]}}") catch return McpError.OutOfMemory;
+    return out;
+}
+
+/// Dispatches a single MCP JSON-RPC 2.0 request line and returns the JSON-RPC response
+/// (or empty `OwnedBytes` for JSON-RPC notifications that require no reply).
+pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBytes!McpError {
+    const id_tok = extractJsonId(req_line);
+
+    let method_opt = extractJsonString(alloc, req_line, "method");
+    if (method_opt == null) {
+        let err_out = OwnedBytes.init(alloc);
+        err_out.appendFmt("{{\"jsonrpc\":\"2.0\",\"id\":{s},\"error\":{{\"code\":-32600,\"message\":\"Invalid Request: missing method\"}}}}", .{id_tok}) catch return McpError.OutOfMemory;
+        return err_out;
+    }
+    let method_owned = method_opt ?? OwnedBytes.init(alloc);
+    defer method_owned.~init();
+    const method = method_owned.asSlice();
+
+    // Notification (no reply needed)
+    if (std.mem.startsWith(u8, method, "notifications/")) {
+        return OwnedBytes.init(alloc);
+    }
+
+    if (std.mem.eql(u8, method, "ping")) {
+        let out = OwnedBytes.init(alloc);
+        out.appendFmt("{{\"jsonrpc\":\"2.0\",\"id\":{s},\"result\":{{}}}}", .{id_tok}) catch return McpError.OutOfMemory;
+        return out;
+    }
+
+    if (std.mem.eql(u8, method, "initialize")) {
+        let out = OwnedBytes.init(alloc);
+        out.appendFmt(
+            "{{\"jsonrpc\":\"2.0\",\"id\":{s},\"result\":{{\"protocolVersion\":\"{s}\",\"capabilities\":{{\"tools\":{{\"listChanged\":false}}}},\"serverInfo\":{{\"name\":\"capeda-mcp\",\"version\":\"{s}\"}}}}}}",
+            .{ id_tok, MCP_PROTOCOL_VERSION, MCP_SERVER_VERSION },
+        ) catch return McpError.OutOfMemory;
+        return out;
+    }
+
+    if (std.mem.eql(u8, method, "tools/list")) {
+        let out = OwnedBytes.init(alloc);
+        out.appendFmt(
+            "{{\"jsonrpc\":\"2.0\",\"id\":{s},\"result\":{{\"tools\":[" ++
+            "{{\"name\":\"eda_list_blocks\",\"description\":\"List verified @eda/* hardware blocks and flagship reference specs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{}}}}}}," ++
+            "{{\"name\":\"eda_validate_dsl\",\"description\":\"Parse .ceda Code-as-Circuit DSL, run ERC/DRC & 45-deg multilayer routing + meander tuning\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_build_turnkey\",\"description\":\"Compile .ceda DSL into full JLCPCB turnkey package (KiCad 11 ERC/DRC, Gerbers, BOM/CPL, board_pins.h, SI Audit, SHA-256 Manifest)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}},\"out_dir\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\",\"out_dir\"]}}}}," ++
+            "{{\"name\":\"eda_audit_si\",\"description\":\"Run FR-4 High-Speed Differential Pair Skew (mm/ps) & IPC-2152 power-width audit on a KiCad 8/9/11 .kicad_pcb file\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\"]}}}}," ++
+            "{{\"name\":\"eda_review_dfm\",\"description\":\"Compute 0-100 DFM Readiness Score & actionable self-healing fix plan from KiCad 11 PCB + ERC/DRC JSONs\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"erc_path\":{{\"type\":\"string\"}},\"drc_path\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\"]}}}}" ++
+            "]}}}}",
+            .{id_tok},
+        ) catch return McpError.OutOfMemory;
+        return out;
+    }
+
+    if (std.mem.eql(u8, method, "tools/call")) {
+        let name_opt = extractJsonString(alloc, req_line, "name");
+        if (name_opt == null) {
+            return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing tool name\"}", true);
+        }
+        let name_owned = name_opt ?? OwnedBytes.init(alloc);
+        defer name_owned.~init();
+        const tname = name_owned.asSlice();
+
+        if (std.mem.eql(u8, tname, "eda_list_blocks")) {
+            const catalog =
+                "{\"ok\":true,\"blocks\":[" ++
+                "\"@eda/esp32-s3-core\",\"@eda/typec-lipo-charger\",\"@eda/es8311-audio\",\"@eda/inmp441-mic\",\"@eda/max98357-amp\"," ++
+                "\"@eda/esp32-s31-core\",\"@eda/s31-audio-aec\",\"@eda/s31-power-mute\",\"@eda/s31-mic-ring-3ch\"," ++
+                "\"@eda/rk3576-som-core\",\"@eda/caphost-pd-power\",\"@eda/caphost-io-ports\",\"@eda/caphost-wireless-nvme\"" ++
+                "],\"flagships\":[\"voice-puck-s31 (100/100)\",\"caphost-s76 (92/100, 4/4 HDMI PASS)\"]}";
+            return wrapToolTextResult(alloc, id_tok, catalog, false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_validate_dsl")) {
+            let dsl_opt = extractJsonString(alloc, req_line, "dsl");
+            if (dsl_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl argument\"}", true);
+            let dsl = dsl_opt ?? OwnedBytes.init(alloc);
+            defer dsl.~init();
+
+            let design = parseCircuitDsl(alloc, dsl.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"invalid_dsl_syntax\"}", true);
+            };
+            defer design.~init();
+            let erc = runErcCheck(alloc, &design) catch return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"erc_failed\"}", true);
+            defer erc.~init();
+            let drc = runDrcCheck(alloc, &design) catch return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"drc_failed\"}", true);
+            defer drc.~init();
+            let routed = routeDesignManhattan(alloc, &design) catch return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"route_failed\"}", true);
+            defer routed.~init();
+
+            let msg = OwnedBytes.init(alloc);
+            defer msg.~init();
+            msg.appendFmt(
+                "{{\"ok\":true,\"board\":\"{s}\",\"components\":{d},\"nets\":{d},\"gpios\":{d},\"erc_errors\":{d},\"drc_errors\":{d},\"segments\":{d},\"vias\":{d},\"copper_mm\":{d:.2}}}",
+                .{
+                    design.name.asSlice(),
+                    design.components.length(),
+                    design.nets.length(),
+                    design.gpios.length(),
+                    erc.error_count,
+                    drc.error_count,
+                    routed.segments.length(),
+                    routed.vias.length(),
+                    routed.total_length_mm,
+                },
+            ) catch return McpError.OutOfMemory;
+            return wrapToolTextResult(alloc, id_tok, msg.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_build_turnkey")) {
+            let dsl_opt = extractJsonString(alloc, req_line, "dsl");
+            let out_opt = extractJsonString(alloc, req_line, "out_dir");
+            if (dsl_opt == null || out_opt == null) {
+                if (dsl_opt != null) { let d0 = dsl_opt ?? OwnedBytes.init(alloc); d0.~init(); }
+                if (out_opt != null) { let o0 = out_opt ?? OwnedBytes.init(alloc); o0.~init(); }
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl or out_dir argument\"}", true);
+            }
+            let dsl = dsl_opt ?? OwnedBytes.init(alloc);
+            defer dsl.~init();
+            let out_dir = out_opt ?? OwnedBytes.init(alloc);
+            defer out_dir.~init();
+
+            const res = packageCedaSourceTurnkey(alloc, dsl.asSlice(), out_dir.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"turnkey_build_failed\"}", true);
+            };
+            let msg = OwnedBytes.init(alloc);
+            defer msg.~init();
+            msg.appendFmt(
+                "{{\"ok\":true,\"out_dir\":\"{s}\",\"components\":{d},\"erc_errors\":{d},\"erc_func_warnings\":{d},\"drc_errors\":{d},\"drc_unconnected\":{d},\"segments\":{d},\"vias\":{d},\"power_rails_pass\":{d},\"manifest_sha256\":\"{s}\"}}",
+                .{
+                    out_dir.asSlice(),
+                    res.component_count,
+                    res.erc_errors,
+                    res.erc_functional_warnings,
+                    res.drc_errors,
+                    res.drc_unconnected,
+                    res.total_segments,
+                    res.total_vias,
+                    res.power_rails_pass,
+                    res.manifest_sha256[0..64],
+                },
+            ) catch return McpError.OutOfMemory;
+            return wrapToolTextResult(alloc, id_tok, msg.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_audit_si")) {
+            let p_opt = extractJsonString(alloc, req_line, "pcb_path");
+            if (p_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing pcb_path\"}", true);
+            let p = p_opt ?? OwnedBytes.init(alloc);
+            defer p.~init();
+            let pcb = readFileOwned(alloc, p.asSlice()) catch return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"cannot_read_pcb\"}", true);
+            defer pcb.~init();
+            let si = auditKicadPcbSi(alloc, pcb.asSlice()) catch return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"si_parse_failed\"}", true);
+            defer si.~init();
+            let js = si.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_review_dfm")) {
+            let p_opt = extractJsonString(alloc, req_line, "pcb_path");
+            if (p_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing pcb_path\"}", true);
+            let p = p_opt ?? OwnedBytes.init(alloc);
+            defer p.~init();
+            let erc_p_opt = extractJsonString(alloc, req_line, "erc_path");
+            let drc_p_opt = extractJsonString(alloc, req_line, "drc_path");
+            let erc_path = erc_p_opt ?? OwnedBytes.init(alloc);
+            defer erc_path.~init();
+            let drc_path = drc_p_opt ?? OwnedBytes.init(alloc);
+            defer drc_path.~init();
+
+            let pcb = readFileOwned(alloc, p.asSlice()) catch return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"cannot_read_pcb\"}", true);
+            defer pcb.~init();
+            let erc = if (erc_path.length() > 0) (readFileOwned(alloc, erc_path.asSlice()) catch OwnedBytes.init(alloc)) else OwnedBytes.init(alloc);
+            defer erc.~init();
+            let drc = if (drc_path.length() > 0) (readFileOwned(alloc, drc_path.asSlice()) catch OwnedBytes.init(alloc)) else OwnedBytes.init(alloc);
+            defer drc.~init();
+
+            let pkt = generateHardwareReviewPacket(alloc, pcb.asSlice(), erc.asSlice(), drc.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"review_failed\"}", true);
+            };
+            defer pkt.~init();
+            let js = pkt.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        * = contains(tname, "eda_");
+        return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"unknown_tool\"}", true);
+    }
+
+    let nf = OwnedBytes.init(alloc);
+    nf.appendFmt("{{\"jsonrpc\":\"2.0\",\"id\":{s},\"error\":{{\"code\":-32601,\"message\":\"Method not found\"}}}}", .{id_tok}) catch return McpError.OutOfMemory;
+    return nf;
+}
