@@ -100,10 +100,13 @@
 # 生成 SMT 钢网开孔、SAC305 无铅回流焊炉温曲线与 MEMS 禁水洗红线工艺卡片
 ./bin/capeda reflow oss/examples/voice-puck-s31/voice_puck_mic.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（27 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 核算 PCBA + CNC 铝壳整机物理重量、ESD 彩盒包装与全球拼单物流运费
+./bin/capeda weight-ship oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（28 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、27 工具 MCP E2E & 42 套件并行回归（0 泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、28 工具 MCP E2E & 43 套件并行回归（0 泄漏）
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

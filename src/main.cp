@@ -33,6 +33,7 @@ import { generateCedaRfq } from "./mfg/rfqPack.cp";
 import { generateCedaTestFixture } from "./mfg/testFixture.cp";
 import { generateCedaCompliance } from "./mfg/compliance.cp";
 import { analyzeCedaReflow } from "./mfg/reflowProfile.cp";
+import { computeCedaLogistics } from "./mfg/logistics.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -227,6 +228,7 @@ fn printUsage() {
     printOut("  capeda compliance <file.ceda>         (OSHWA, RoHS/REACH, UN38.3 battery & modular RF pack)");
     printOut("  capeda pdn <file.ceda>                (PDN DC IR-Drop <=3%, IPC-2152 copper dT & sequencing)");
     printOut("  capeda reflow <file.ceda>             (SMT stencil aperture, SAC305 reflow & MEMS no-wash guard)");
+    printOut("  capeda weight-ship <file.ceda>        (Physical mass, ESD box tare & Group-Buy global shipping)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -673,6 +675,30 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc) catch {
             printOut("Error: failed to format block check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "weight-ship")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda weight-ship <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let lg = computeCedaLogistics(alloc, dsl.asSlice()) catch {
+            printOut("Error: failed to compute mass & logistics estimate");
+            return;
+        };
+        defer lg.~init();
+        let md = lg.toMarkdown(alloc) catch {
+            printOut("Error: failed to format logistics markdown");
             return;
         };
         defer md.~init();
