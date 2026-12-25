@@ -155,7 +155,7 @@ pub fn synthesizeCedaFromPrompt(alloc: std.mem.Allocator, prompt: []const u8): S
         hasAny(trimmed, "360", "硬静音", "mute", "圆柱");
     const want_sense = hasAny(trimmed, "bme688", "rs485", "rs-485", "modbus") ||
         hasAny(trimmed, "mmwave", "radar", "雷达", "温湿度") ||
-        hasAny(trimmed, "capsense", "传感器", "sensor", "工业节点");
+        hasAny(trimmed, "capsense", "工业节点", "环境传感", "存在感知");
     const want_audio = hasAny(trimmed, "voice", "audio", "mic", "speaker") ||
         hasAny(trimmed, "语音", "麦克风", "喇叭", "功放") ||
         hasAny(trimmed, "es8311", "inmp441", "max98357", "对话");
