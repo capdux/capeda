@@ -19,6 +19,7 @@ import { solveJlcpcbStackup } from "./kicad/stackup.cp";
 import { auditCedaEmc } from "./kicad/emcAudit.cp";
 import { renderKicadPcbToSvg } from "./kicad/svgExport.cp";
 import { analyzeCedaReliability } from "./kicad/reliability.cp";
+import { auditCedaPdn } from "./kicad/pdnAudit.cp";
 import { writeFileSync } from "cap:fs";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
@@ -223,6 +224,7 @@ fn printUsage() {
     printOut("  capeda harness <a.ceda> <b.ceda>      (Multi-board FPC/B2B pin-to-pin & XY harness auditor)");
     printOut("  capeda mtbf <file.ceda>               (Telcordia SR-332 FIT & Arrhenius 25C/40C MTBF forecast)");
     printOut("  capeda compliance <file.ceda>         (OSHWA, RoHS/REACH, UN38.3 battery & modular RF pack)");
+    printOut("  capeda pdn <file.ceda>                (PDN DC IR-Drop <=3%, IPC-2152 copper dT & sequencing)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -669,6 +671,30 @@ fn main() {
         defer rep.~init();
         let md = rep.toMarkdown(alloc) catch {
             printOut("Error: failed to format block check report");
+            return;
+        };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "pdn")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda pdn <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let rep = auditCedaPdn(alloc, dsl.asSlice()) catch {
+            printOut("Error: failed to run PDN power integrity audit");
+            return;
+        };
+        defer rep.~init();
+        let md = rep.toMarkdown(alloc) catch {
+            printOut("Error: failed to format PDN report");
             return;
         };
         defer md.~init();

@@ -94,10 +94,13 @@
 # 生成 OSHWA 开源硬件协议、RoHS/REACH 无铅、UN38.3 锂电空运与 FCC/CE/SRRC 模组化 RF 合规包
 ./bin/capeda compliance oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（25 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 审计 PDN 电源完整性：1oz 铜箔直流 IR-Drop 压降（≤3%）、IPC-2152 铜温升与级联上电时序
+./bin/capeda pdn oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（26 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、25 工具 MCP E2E & 40 套件并行回归（0 泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、26 工具 MCP E2E & 41 套件并行回归（0 泄漏）
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

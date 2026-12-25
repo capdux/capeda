@@ -1,7 +1,7 @@
 // src/mcp/server.cp
 // Native Model Context Protocol (MCP / JSON-RPC 2.0) Headless Hardware Design Server.
 // Exposes CapEDA's real deterministic hardware synthesis, KiCad 11 ERC/DRC, 45-deg router,
-// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 25 callable MCP tools
+// High-Speed SI/Diff-Pair Auditor, and AI DFM Sign-Off Advisor as 26 callable MCP tools
 // for CapClaw and external AI coding agents over stdio (`capeda mcp`) or HTTP.
 // 100% Strict-RAII compliant (zero raw manual heap allocations).
 
@@ -23,6 +23,7 @@ import { solveJlcpcbStackup } from "../kicad/stackup.cp";
 import { auditCedaEmc } from "../kicad/emcAudit.cp";
 import { renderKicadPcbToSvg } from "../kicad/svgExport.cp";
 import { analyzeCedaReliability } from "../kicad/reliability.cp";
+import { auditCedaPdn } from "../kicad/pdnAudit.cp";
 import { writeFileSync } from "cap:fs";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
@@ -201,7 +202,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_test_fixture\",\"description\":\"Generate a production ICT Bed-of-Nails pogo-pin test point table, coverage %, FCT cycle time & CNC jig NRE plan from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_audit_harness\",\"description\":\"Audit multi-board FPC/B2B pin-to-pin continuity, XY mechanical concentricity, GND shield ratio & reverse-plug short risk between two .ceda boards\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl_a\":{{\"type\":\"string\"}},\"dsl_b\":{{\"type\":\"string\"}}}},\"required\":[\"dsl_a\",\"dsl_b\"]}}}}," ++
             "{{\"name\":\"eda_reliability_mtbf\",\"description\":\"Predict Telcordia SR-332 FIT failure rate, Arrhenius 25C/40C continuous MTBF (hours/years), AFR & 3-year Group Buy warranty spare reserve from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_compliance_pack\",\"description\":\"Generate OSHWA open-source hardware license manifest, RoHS/REACH lead-free, UN38.3 battery shipping & FCC/CE/SRRC modular RF reuse pack from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_compliance_pack\",\"description\":\"Generate OSHWA open-source hardware license manifest, RoHS/REACH lead-free, UN38.3 battery shipping & FCC/CE/SRRC modular RF reuse pack from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_audit_pdn\",\"description\":\"Audit Power Distribution Network (PDN) 1oz copper DC IR-drop (<=3%), IPC-2152 trace temperature rise (<=10C), bulk/HF decoupling & cascaded power sequencing from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -642,6 +644,20 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer cp.~init();
             let js = cp.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_audit_pdn")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let rep = auditCedaPdn(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"pdn_audit_failed\"}", true);
+            };
+            defer rep.~init();
+            let js = rep.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }
