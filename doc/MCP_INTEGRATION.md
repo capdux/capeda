@@ -1,0 +1,63 @@
+# CapEDA Native MCP Integration Guide (CapClaw / Claude Code / AI Agents)
+
+CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **21 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
+
+---
+
+## 1. Quick Configuration (`mcpServers`)
+
+Add CapEDA to **CapClaw**, **Claude Code**, **Cursor**, or **Antigravity**:
+
+```json
+{
+  "mcpServers": {
+    "capeda": {
+      "command": "/data/dev/capeda/bin/capeda",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Verify all 21 tools live over stdio:
+
+```bash
+python3 scripts/mcp_e2e_smoke.py
+```
+
+---
+
+## 2. Complete 21-Tool Production Hardware Catalog
+
+| # | Tool Name | Purpose | Typical Latency |
+|---:|---|---|---:|
+| 1 | `eda_list_blocks` | List verified `@eda/*` hardware blocks (13 official CERN-OHL-W-2.0 blocks) & flagship specs | `< 1 ms` |
+| 2 | `eda_synthesize_ceda` | Convert natural-language CN/EN prompt into verified zero-hallucination `.ceda` Code-as-Circuit | `< 2 ms` |
+| 3 | `eda_check_block_deps` | Pre-flight validate `@eda/*` composition (power rails, 4L stackup, MCU host conflicts) | `< 1 ms` |
+| 4 | `eda_validate_dsl` | Parse `.ceda`, run ERC/DRC & 45-degree multilayer wavefront routing + meander tuning | `~10–40 ms` |
+| 5 | `eda_build_turnkey` | Compile full 20-file JLCPCB turnkey package + real KiCad 11 ERC/DRC + Gerbers + SHA-256 manifest | `~2–6 s` |
+| 6 | `eda_audit_si` | Audit FR-4 high-speed differential pair skew (mm/ps) & IPC-2152 power-rail width | `< 5 ms` |
+| 7 | `eda_review_dfm` | Compute 0–100 DFM Readiness Score & self-healing fix plan from KiCad 11 PCB + ERC/DRC JSON | `< 5 ms` |
+| 8 | `eda_diff_eco` | Compute semantic Hardware ECO Diff (BOM/LCSC/cost, netlist, GPIO pinout & outline changes) | `< 2 ms` |
+| 9 | `eda_thermal_budget` | Analyze regulator load margins, IEC 62368-1 passive aluminum case temp & SoC Tj | `< 2 ms` |
+| 10 | `eda_impedance_stackup` | Solve exact JLCPCB 4-layer microstrip/diff widths (50Ω RF, 85Ω PCIe, 90Ω USB, 100Ω HDMI) | `< 1 ms` |
+| 11 | `eda_bom_audit` | Validate real LCSC SKUs, Basic vs Extended SMT feeder fees & Qty 5/20/100 landed PCBA costs | `< 2 ms` |
+| 12 | `eda_enclosure_fit` | Audit PCB-to-CNC-aluminum corner fillet clearance, port Z-alignment & PA12 RF window | `< 2 ms` |
+| 13 | `eda_certify_production` | Run unified 7-dimension production certification & emit SHA-256 production certificate | `~2–6 s` |
+| 14 | `eda_bringup_plan` | Generate zero-smoke lab bring-up checklist (R-to-GND, ILIM, ±3% rails, 5-unit QA gate) | `< 2 ms` |
+| 15 | `eda_export_firmware` | Generate synchronized Linux ARM64/RK3576 `.dtsi` & Native CP `boardPins.cp` firmware modules | `< 2 ms` |
+| 16 | `eda_emc_precheck` | Run 7-point FCC Part 15 / CE RED / SRRC EMC & ESD pre-compliance audit | `< 3 ms` |
+| 17 | `eda_bom_alternates` | Resolve verified Pin-to-Pin JLCPCB/LCSC secondary AVL alternates for supply-chain resilience | `< 2 ms` |
+| 18 | `eda_panelize_smt` | Compute optimal `<=250×250mm` JLCPCB SMT array (Tab-Route Mouse-Bites vs V-Score, fiducials) | `< 2 ms` |
+| 19 | `eda_export_svg` | Render zero-dependency pure-CP vector SVG PCB blueprint directly from `.kicad_pcb` | `< 15 ms` |
+| 20 | `eda_verify_bundle` | Independently re-hash all 20 turnkey artifacts via SHA-256 + verify 4L Gerbers & ERC=0/DRC=0 | `< 10 ms` |
+| 21 | `eda_generate_rfq` | Generate bilingual CN+EN JLCPCB PCB/SMT + Shenzhen CNC aluminum & PA12 factory RFQ sheet | `< 3 ms` |
+
+---
+
+## 3. Recommended Zero-Hallucination AI Hardware Workflow
+
+1. **Synthesize & Pre-Flight**: Call `eda_synthesize_ceda` → `eda_check_block_deps` → `eda_thermal_budget` + `eda_enclosure_fit`.
+2. **Compile & Sign-Off**: Call `eda_certify_production` (runs real KiCad 11 headless ERC/DRC, 45° router, SI/DFM/EMC/BOM/Thermal/Fit gates).
+3. **Inspect & Verify**: Call `eda_export_svg` for PR/chat preview → `eda_verify_bundle` to confirm 0 tampered bytes across all 20 artifacts.
+4. **Procure & Manufacture**: Call `eda_panelize_smt`, `eda_bom_alternates`, and `eda_generate_rfq` to send directly to JLCPCB and Shenzhen CNC factories.
