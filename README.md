@@ -129,10 +129,22 @@
 # Generate a publication-grade Hardware Product Datasheet directly from .ceda
 ./bin/capeda datasheet oss/examples/capsense-p1/capsense_p1.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (36 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Solve 2D PCB copper-spreading thermal heatmap & export vector SVG + thermal via count
+./bin/capeda thermal-map oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/caphost_thermal.svg
+
+# Generate mating wire-harness, connector housing, AWG gauge & Qty100 cable assembly BOM
+./bin/capeda cable-bom oss/examples/capdrive-m1/capdrive_m1.ceda
+
+# Generate ready-to-commit 7-gate GitHub Actions & CapGit Hardware CI/CD YAML pipeline
+./bin/capeda init-ci oss/examples/capdrive-m1/capdrive_m1.ceda
+
+# Generate ranked JLCPCB Basic/Extended SMT feeder & Qty 5->500 volume Cost-Down Playbook
+./bin/capeda cost-opt oss/examples/capdrive-m1/capdrive_m1.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (40 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (114 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 36-tool MCP E2E & 52-suite tests
+# Unified 4-gate check (122 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 40-tool MCP E2E & 56-suite tests
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

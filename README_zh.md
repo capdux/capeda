@@ -129,10 +129,22 @@
 # 一键生成零幻觉出版级开源硬件产品规格书（Datasheet）
 ./bin/capeda datasheet oss/examples/capsense-p1/capsense_p1.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（36 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 求解 2D PCB 铜箔横向导热热力图并导出矢量热力 SVG 与散热过孔阵列建议
+./bin/capeda thermal-map oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/caphost_thermal.svg
+
+# 自动生成整机配对接插件、AWG 线径与深圳线束厂 Qty100 采购 BOM
+./bin/capeda cable-bom oss/examples/capdrive-m1/capdrive_m1.ceda
+
+# 一键生成 7 门禁 GitHub Actions & CapGit 硬件自动化 CI/CD 流水线
+./bin/capeda init-ci oss/examples/capdrive-m1/capdrive_m1.ceda
+
+# 量化嘉立创基础/扩展库 SMT 换料费与 Qty5→Qty500 降本行动路线图
+./bin/capeda cost-opt oss/examples/capdrive-m1/capdrive_m1.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（40 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（114 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、36 工具 MCP E2E & 52 套件全绿
+# 全仓 4 重质量门禁（122 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、40 工具 MCP E2E & 56 套件全绿
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

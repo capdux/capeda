@@ -1,6 +1,6 @@
 # CapEDA Native MCP Integration Guide (CapClaw / Claude Code / AI Agents)
 
-CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **36 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, OSHWA/RoHS/UN38.3 compliance packs, PDN DC IR-drop audits, SMT stencil/SAC305 reflow process cards, physical mass & global logistics quotes, battery/24x7 cost models, an 8-engine 1-page Executive Hardware Dossier, automated Linux Bash / ESP-IDF C99 factory bring-up self-test scripts, offline Interactive HTML BOM (`ibom.html`), SPICE 3f5 analog physics verification, PCB silkscreen/fiducial checks, independent RS-274X Gerber/Excellon CAM audits, publication-grade hardware datasheets, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
+CapEDA ships a zero-dependency, native compiled stdio **Model Context Protocol (MCP / JSON-RPC 2.0, `2024-11-05`)** server inside `./bin/capeda mcp`. It exposes **40 real, deterministic hardware engineering tools**—allowing any AI coding agent to go from a natural-language hardware idea to verified KiCad 11 Gerbers, BOM/CPL, Linux `.dtsi` / C99 / Native CP firmware, 3D enclosure fit checks, SHA-256 tamper verification, ICT/FCT test fixtures, multi-board FPC harness checks, Telcordia MTBF forecasts, OSHWA/RoHS/UN38.3 compliance packs, PDN DC IR-drop audits, SMT stencil/SAC305 reflow process cards, physical mass & global logistics quotes, battery/24x7 cost models, an 8-engine 1-page Executive Hardware Dossier, automated Linux Bash / ESP-IDF C99 factory bring-up self-test scripts, offline Interactive HTML BOM (`ibom.html`), SPICE 3f5 analog physics verification, PCB silkscreen/fiducial checks, independent RS-274X Gerber/Excellon CAM audits, publication-grade hardware datasheets, 2D PCB thermal heatmaps, mating wire-harness BOMs, GitHub Actions/CapGit hardware CI/CD pipelines, BOM cost-down optimization playbooks, and bilingual Shenzhen factory RFQs without hallucinating pinouts or footprints.
 
 ---
 
@@ -19,7 +19,7 @@ Add CapEDA to **CapClaw**, **Claude Code**, **Cursor**, or **Antigravity**:
 }
 ```
 
-Verify all 36 tools live over stdio:
+Verify all 40 tools live over stdio:
 
 ```bash
 python3 scripts/mcp_e2e_smoke.py
@@ -27,7 +27,7 @@ python3 scripts/mcp_e2e_smoke.py
 
 ---
 
-## 2. Complete 36-Tool Production Hardware Catalog
+## 2. Complete 40-Tool Production Hardware Catalog
 
 | # | Tool Name | Purpose | Typical Latency |
 |---:|---|---|---:|
@@ -67,6 +67,10 @@ python3 scripts/mcp_e2e_smoke.py
 | 34 | `eda_silk_audit` | Audit PCB silkscreen RefDes collision (<1.5mm), Pin-1 polarity marks & 3-corner SMT fiducials | `~4 ms` |
 | 35 | `eda_gerber_audit` | Independently validate RS-274X 4L Gerbers, Edge.Cuts, gbrjob & Excellon drill CAM integrity | `~47 ms` |
 | 36 | `eda_datasheet_md` | Generate publication-grade Hardware Product Datasheet (physics, GPIO pinout, BOM & compliance) | `~11 ms` |
+| 37 | `eda_thermal_map` | Solve 2D finite-difference PCB copper-spreading thermal heatmap & emit vector SVG + via count | `~7 ms` |
+| 38 | `eda_cable_bom` | Generate mating wire-harness, connector housing, AWG gauge & Shenzhen Qty100 cable BOM | `~3 ms` |
+| 39 | `eda_init_ci` | Emit ready-to-commit 7-gate GitHub Actions & CapGit Hardware CI/CD YAML workflows | `~3 ms` |
+| 40 | `eda_cost_optimizer` | Analyze JLCPCB Basic/Extended SMT feeder fees & Qty 5->500 curves into a Cost-Down Playbook | `~4 ms` |
 
 ---
 

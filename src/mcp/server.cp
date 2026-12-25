@@ -29,6 +29,7 @@ import { analyzeCedaBatteryLife } from "../kicad/batteryLife.cp";
 import { auditCedaSpice } from "../kicad/spiceAudit.cp";
 import { auditCedaSilkscreen } from "../kicad/silkAudit.cp";
 import { auditGerberDirectory } from "../kicad/gerberAudit.cp";
+import { computeCedaThermalMap } from "../kicad/thermalMap.cp";
 import { writeFileSync } from "cap:fs";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
@@ -45,6 +46,9 @@ import { computeCedaLogistics } from "../mfg/logistics.cp";
 import { generateCedaExecutiveDossier } from "../mfg/dossier.cp";
 import { generateCedaIbom } from "../mfg/ibomExport.cp";
 import { generateCedaDatasheet } from "../mfg/datasheetGen.cp";
+import { generateCedaCableBom } from "../mfg/cableBom.cp";
+import { generateCedaCi } from "../mfg/ciGen.cp";
+import { analyzeCedaCostOpt } from "../mfg/costOptimize.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
@@ -52,7 +56,7 @@ pub err McpError {
 }
 
 pub const MCP_PROTOCOL_VERSION: []const u8 = "2024-11-05";
-pub const MCP_SERVER_VERSION: []const u8 = "1.4.0";
+pub const MCP_SERVER_VERSION: []const u8 = "1.5.0";
 
 fn contains(hay: []const u8, needle: []const u8): bool {
     return std.mem.indexOf(u8, hay, needle) != null;
@@ -223,7 +227,11 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_spice_check\",\"description\":\"Verify analog circuit physics (Reset RC tau, I2C 400kHz rise time, Buck LC cutoff & RS-485 120R termination) and emit runnable SPICE 3f5 .cir netlist from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_silk_audit\",\"description\":\"Audit PCB silkscreen RefDes collision (<1.5mm), Pin-1 polarity marking count & 3-corner global SMT optical fiducial readiness from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_gerber_audit\",\"description\":\"Independently verify RS-274X 4-layer copper Gerbers, Edge.Cuts, gbrjob & Excellon drill min-hole diameter before JLCPCB upload\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"gerber_dir\":{{\"type\":\"string\"}}}},\"required\":[\"gerber_dir\"]}}}}," ++
-            "{{\"name\":\"eda_datasheet_md\",\"description\":\"Generate a publication-grade Hardware Product Datasheet (Thermal, PDN, SPICE, MTBF, BOM, GPIO pinout & Compliance) directly from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_datasheet_md\",\"description\":\"Generate a publication-grade Hardware Product Datasheet (Thermal, PDN, SPICE, MTBF, BOM, GPIO pinout & Compliance) directly from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_thermal_map\",\"description\":\"Solve 2D finite-difference PCB lateral copper spreading thermal heatmap, locate peak hotspot (X,Y,C), recommend thermal vias & render vector SVG from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_cable_bom\",\"description\":\"Generate mating wire-harness, connector housing, crimp terminal, AWG gauge & Shenzhen cable assembly Qty100 BOM directly from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_init_ci\",\"description\":\"Generate ready-to-commit GitHub Actions & CapGit Hardware CI/CD YAML workflows automating KiCad 11 certification, Gerber CAM & SHA-256 checks\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_cost_optimizer\",\"description\":\"Analyze JLCPCB Basic vs Extended SMT feeder fees, panelization & Qty 5->500 volume curves to emit a ranked Hardware Cost-Down Playbook from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -818,6 +826,60 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer ds.~init();
             return wrapToolTextResult(alloc, id_tok, ds.markdown.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_thermal_map")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let tm = computeCedaThermalMap(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"thermal_map_failed\"}", true);
+            };
+            defer tm.~init();
+            let js = tm.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_cable_bom")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let cb = generateCedaCableBom(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"cable_bom_failed\"}", true);
+            };
+            defer cb.~init();
+            let js = cb.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_init_ci")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let ci = generateCedaCi(alloc, d.asSlice(), "board.ceda") catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"init_ci_failed\"}", true);
+            };
+            defer ci.~init();
+            return wrapToolTextResult(alloc, id_tok, ci.github_actions_yml.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_cost_optimizer")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let co = analyzeCedaCostOpt(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"cost_opt_failed\"}", true);
+            };
+            defer co.~init();
+            let js = co.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }
 
         * = contains(tname, "eda_");

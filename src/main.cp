@@ -24,6 +24,7 @@ import { analyzeCedaBatteryLife } from "./kicad/batteryLife.cp";
 import { auditCedaSpice } from "./kicad/spiceAudit.cp";
 import { auditCedaSilkscreen } from "./kicad/silkAudit.cp";
 import { auditGerberDirectory } from "./kicad/gerberAudit.cp";
+import { computeCedaThermalMap } from "./kicad/thermalMap.cp";
 import { writeFileSync } from "cap:fs";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
@@ -41,6 +42,9 @@ import { computeCedaLogistics } from "./mfg/logistics.cp";
 import { generateCedaExecutiveDossier } from "./mfg/dossier.cp";
 import { generateCedaIbom } from "./mfg/ibomExport.cp";
 import { generateCedaDatasheet } from "./mfg/datasheetGen.cp";
+import { generateCedaCableBom } from "./mfg/cableBom.cp";
+import { generateCedaCi } from "./mfg/ciGen.cp";
+import { analyzeCedaCostOpt } from "./mfg/costOptimize.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -88,7 +92,7 @@ fn readProcCmdline(alloc: std.mem.Allocator): OwnedBytes {
     return out;
 }
 
-pub const CAPEDA_VERSION: string = "1.4.0";
+pub const CAPEDA_VERSION: string = "1.5.0";
 pub const CAPEDA_DOMAIN: string = "eda.capdux.app";
 
 /// Open-source / private hardware licensing presets (OSHWA & CapEDA dual-track policy).
@@ -716,6 +720,54 @@ fn main() {
         let d = generateCedaExecutiveDossier(alloc, dsl.asSlice()) catch { printOut("Error: dossier failed"); return; };
         defer d.~init();
         let md = d.toMarkdown(alloc) catch { printOut("Error: failed to format dossier"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "thermal-map")) {
+        const ceda_p = it.next() ?? "";
+        const out_svg = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda thermal-map <file.ceda> [out.svg]"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let tm = computeCedaThermalMap(alloc, dsl.asSlice()) catch { printOut("Error: thermal-map failed"); return; };
+        defer tm.~init();
+        if (out_svg.len > 0) writeFileSync(out_svg, tm.svg.asSlice());
+        let md = tm.toMarkdown(alloc) catch { printOut("Error: format thermal-map failed"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "cable-bom")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda cable-bom <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let cb = generateCedaCableBom(alloc, dsl.asSlice()) catch { printOut("Error: cable-bom failed"); return; };
+        defer cb.~init();
+        let md = cb.toMarkdown(alloc) catch { printOut("Error: format cable-bom failed"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "init-ci")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda init-ci <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let ci = generateCedaCi(alloc, dsl.asSlice(), ceda_p) catch { printOut("Error: init-ci failed"); return; };
+        defer ci.~init();
+        printOut(ci.github_actions_yml.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "cost-opt")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda cost-opt <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let co = analyzeCedaCostOpt(alloc, dsl.asSlice()) catch { printOut("Error: cost-opt failed"); return; };
+        defer co.~init();
+        let md = co.toMarkdown(alloc) catch { printOut("Error: format cost-opt failed"); return; };
         defer md.~init();
         printOut(md.asSlice());
         return;
