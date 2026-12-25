@@ -17,6 +17,8 @@ import { diffCedaSources } from "./kicad/boardDiff.cp";
 import { analyzeCedaThermal } from "./kicad/thermalBudget.cp";
 import { solveJlcpcbStackup } from "./kicad/stackup.cp";
 import { auditCedaEmc } from "./kicad/emcAudit.cp";
+import { renderKicadPcbToSvg } from "./kicad/svgExport.cp";
+import { writeFileSync } from "cap:fs";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
 import { auditCedaBom } from "./mfg/bomAudit.cp";
@@ -208,6 +210,7 @@ fn printUsage() {
     printOut("  capeda emc <file.ceda> [board.pcb]    (FCC/CE/SRRC EMC & ESD pre-compliance audit)");
     printOut("  capeda alternates <file.ceda>         (Supply-chain AVL & pin-to-pin LCSC alternates)");
     printOut("  capeda panelize <file.ceda> [qty]     (JLCPCB SMT array panelizer: V-Score vs Tab-Route)");
+    printOut("  capeda svg <board.pcb> [out.svg]      (Zero-dep pure-CP PCB vector SVG blueprint)");
     printOut("  capeda certify <file.ceda> <out_dir>  (7-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -465,6 +468,33 @@ fn main() {
         };
         defer md.~init();
         printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "svg")) {
+        const pcb_p = it.next() ?? "";
+        const out_p = it.next() ?? "";
+        if (pcb_p.len == 0) {
+            printOut("Error: capeda svg <board.kicad_pcb> [out.svg]");
+            return;
+        }
+        let pcb = readFileOwned(alloc, pcb_p) catch {
+            printOut("Error: failed to read PCB file");
+            return;
+        };
+        defer pcb.~init();
+        let st = renderKicadPcbToSvg(alloc, pcb.asSlice(), pcb_p) catch {
+            printOut("Error: failed to render PCB SVG");
+            return;
+        };
+        defer st.~init();
+        if (out_p.len > 0) {
+            writeFileSync(out_p, st.svg.asSlice());
+            let sbuf: [160]u8 = undefined;
+            const sline = std.fmt.bufPrint(&sbuf, "SVG OK: {s} ({d} bytes, pads={d}, segs={d}, vias={d})", .{ out_p, st.svg.length(), st.pad_count, st.segment_count, st.via_count }) catch "SVG OK";
+            printOut(sline);
+        } else {
+            printOut(st.svg.asSlice());
+        }
         return;
     }
     if (std.mem.eql(u8, cmd, "panelize")) {

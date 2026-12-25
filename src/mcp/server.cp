@@ -20,6 +20,8 @@ import { diffCedaSources } from "../kicad/boardDiff.cp";
 import { analyzeCedaThermal } from "../kicad/thermalBudget.cp";
 import { solveJlcpcbStackup } from "../kicad/stackup.cp";
 import { auditCedaEmc } from "../kicad/emcAudit.cp";
+import { renderKicadPcbToSvg } from "../kicad/svgExport.cp";
+import { writeFileSync } from "cap:fs";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
 import { certifyCedaProduction } from "../mfg/certify.cp";
@@ -186,7 +188,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_export_firmware\",\"description\":\"Generate synchronized Linux ARM64/RK3576 DeviceTree (.dtsi) & Native CP (boardPins.cp) firmware pinout modules directly from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_emc_precheck\",\"description\":\"Run 7-point FCC Part 15 / CE RED / SRRC EMC & ESD pre-compliance audit (solid GND plane, TVS/ESD diodes, decoupling ratio, buck EMI loop, RF keepout)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_bom_alternates\",\"description\":\"Audit supply-chain resilience and resolve verified pin-to-pin JLCPCB/LCSC secondary AVL alternates for every BOM part\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_panelize_smt\",\"description\":\"Compute optimal JLCPCB SMT array panelization (<=250x250mm, Tab-Route Mouse-Bites vs zero-kerf V-Score, 5mm tooling rails, fiducials & stencil size)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_panelize_smt\",\"description\":\"Compute optimal JLCPCB SMT array panelization (<=250x250mm, Tab-Route Mouse-Bites vs zero-kerf V-Score, 5mm tooling rails, fiducials & stencil size)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_export_svg\",\"description\":\"Render a zero-dependency vector SVG PCB blueprint (Edge.Cuts, F.Cu/B.Cu/In2.Cu, ENIG pads, drill vias & HUD) from any KiCad 8/9/11 .kicad_pcb\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"pcb_path\":{{\"type\":\"string\"}},\"out_svg\":{{\"type\":\"string\"}}}},\"required\":[\"pcb_path\",\"out_svg\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -520,6 +523,26 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             let js = plan.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_export_svg")) {
+            let p_opt = extractJsonString(alloc, req_line, "pcb_path");
+            let o_opt = extractJsonString(alloc, req_line, "out_svg");
+            if (p_opt == null || o_opt == null) {
+                if (p_opt != null) { let p0 = p_opt ?? OwnedBytes.init(alloc); p0.~init(); }
+                if (o_opt != null) { let o0 = o_opt ?? OwnedBytes.init(alloc); o0.~init(); }
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing pcb_path or out_svg\"}", true);
+            }
+            let pp = p_opt ?? OwnedBytes.init(alloc); defer pp.~init();
+            let op = o_opt ?? OwnedBytes.init(alloc); defer op.~init();
+            let pcb = readFileOwned(alloc, pp.asSlice()) catch return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"cannot_read_pcb\"}", true);
+            defer pcb.~init();
+            let st = renderKicadPcbToSvg(alloc, pcb.asSlice(), pp.asSlice()) catch return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"svg_render_failed\"}", true);
+            defer st.~init();
+            writeFileSync(op.asSlice(), st.svg.asSlice());
+            let mb = OwnedBytes.init(alloc); defer mb.~init();
+            mb.appendFmt("{{\"ok\":true,\"out_svg\":\"{s}\",\"bytes\":{d},\"pads\":{d},\"segments\":{d},\"vias\":{d}}}", .{ op.asSlice(), st.svg.length(), st.pad_count, st.segment_count, st.via_count }) catch return McpError.OutOfMemory;
+            return wrapToolTextResult(alloc, id_tok, mb.asSlice(), false);
         }
 
         * = contains(tname, "eda_");

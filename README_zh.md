@@ -73,10 +73,13 @@
 # 自动计算嘉立创 SMT 最优拼板方案（<=250x250mm、邮票孔 vs V-Cut、5mm 工艺边、Mark 点与钢网）
 ./bin/capeda panelize oss/examples/caphost-s76/caphost_s76_carrier.ceda 100
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（18 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
+# 零依赖纯 CP 将任意 KiCad 8/9/11 .kicad_pcb 渲染为高清矢量 SVG 蓝图（供 PR/卡片/文档嵌入）
+./bin/capeda svg temp/caphost-s76/carrier/board.kicad_pcb temp/caphost_s76_blueprint.svg
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（19 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 31 套件并行回归（0 字节泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 32 套件并行回归（0 字节泄漏）
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```
