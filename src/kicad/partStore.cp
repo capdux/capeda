@@ -815,3 +815,20 @@ pub struct PartStore {
         _.cache.~init();
     }
 }
+
+/// Validates that `lcsc_id` is a real LCSC part number (`C` + 3..8 digits, non-zero leading digit)
+/// and rejects synthetic placeholder ranges (`C100001..C109999`).
+pub fn isValidLcscId(lcsc_id: []const u8): bool {
+    if (lcsc_id.len < 4 || lcsc_id.len > 9) return false;
+    if (lcsc_id[0] != 'C') return false;
+    if (lcsc_id[1] < '1' || lcsc_id[1] > '9') return false;
+    let val: u64 = 0;
+    let i: usize = 1;
+    while (i < lcsc_id.len) : (i += 1) {
+        const ch = lcsc_id[i];
+        if (ch < '0' || ch > '9') return false;
+        val = val * 10 + @as(u64, ch - '0');
+    }
+    if (val >= 100001 && val <= 109999) return false;
+    return true;
+}

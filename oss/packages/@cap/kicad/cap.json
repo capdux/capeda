@@ -1,11 +1,11 @@
 {
   "name": "@cap/kicad",
-  "ver": "0.7.0",
+  "ver": "0.8.0",
   "license": "GPL-3.0-or-later",
   "description": "Strict-RAII CP bindings for KiCad S-Expression AST, verified SQLite PartStore, headless ERC/DRC self-healing & isolated libkicad_headless OS worker.",
   "main": "src/index.cp",
   "binary_release": {
-    "repo": "https://github.com/capdux/capeda/releases/download/v0.7.0",
+    "repo": "https://github.com/capdux/capeda/releases/download/v0.8.0",
     "linux-x86_64": {
       "asset": "libkicad_headless-linux-x86_64.tar.zst",
       "sha256": "5c088768d1813c07e8eb652b65265079bc233ea16693dc89307e21adbac94976"

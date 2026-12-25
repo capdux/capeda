@@ -7,6 +7,21 @@
 import std from "std";
 import { OwnedBytes, ManagedVec } from "cap:col";
 
+@c extern fn popen(command: [*:0]const u8, mode: [*:0]const u8): *!?;
+@c extern fn pclose(stream: *!?): i32;
+@c extern fn fread(ptr: *u8, size: usize, nmemb: usize, stream: *!?): usize;
+
+pub struct OsExecResult {
+    pub exit_code: i32,
+    pub timed_out: bool,
+    pub worker_slot_id: u32,
+    pub stdout: OwnedBytes,
+
+    ~init() {
+        _.stdout.~init();
+    }
+}
+
 pub err WorkerPoolError {
     OutOfMemory,
     InvalidFrameMagic,
@@ -168,6 +183,7 @@ pub struct PoolMetrics {
 /// Supervisor-style isolated OS worker process pool manager.
 /// Manages spawn-on-demand, max-jobs recycling, idle reclamation (0 MB idle), and crash respawn.
 pub struct WorkerPool {
+    pub alloc: std.mem.Allocator,
     pub cfg: WorkerPoolConfig,
     pub slots: ManagedVec<WorkerSlot>,
     pub next_pid: u32,
@@ -181,6 +197,7 @@ pub struct WorkerPool {
             return WorkerPoolError.InvalidConfig;
         }
         return WorkerPool{
+            alloc: alloc,
             cfg: cfg,
             slots: ManagedVec<WorkerSlot>.init(alloc),
             next_pid: 40000,
@@ -328,6 +345,67 @@ pub struct WorkerPool {
             total_crash_restarts: _.total_crash_restarts,
             total_timeouts_killed: _.total_timeouts_killed,
             estimated_rss_mb: rss,
+        };
+    }
+
+    /// Executes an isolated OS worker command (e.g. `kicad-cli` or `sculta`) under a hard timeout
+    /// (`timeout -k 1 <timeout_secs> ...`), tracking real slot concurrency, exit status, crash recovery,
+    /// and max-jobs recycling. Guarantees zero GPL-3.0 in-process linkage.
+    pub fn executeOsCommand(
+        *_,
+        op: WorkerOp,
+        shell_cmd: []const u8,
+        timeout_secs: u32,
+        now_ms: u64,
+    ): OsExecResult!WorkerPoolError {
+        * = op;
+        const slot_id = _.acquire(now_ms)?;
+
+        let wrapped = OwnedBytes.init(_.alloc);
+        defer wrapped.~init();
+        const t_sec: u32 = if (timeout_secs == 0) 1 else timeout_secs;
+        wrapped.appendFmt("timeout -k 1 {d} sh -c '{s}' 2>&1", .{ t_sec, shell_cmd }) catch return WorkerPoolError.OutOfMemory;
+        wrapped.appendByte(0) catch return WorkerPoolError.OutOfMemory;
+
+        const slice = wrapped.asSlice();
+        const cmd_z: [*:0]const u8 = unsafe { @ptrCast(slice.ptr) };
+
+        let out = OwnedBytes.init(_.alloc);
+        const fp = popen(cmd_z, "r");
+        if (fp == null) {
+            _.reportCrash(slot_id, now_ms);
+            return WorkerPoolError.WorkerCrashed;
+        }
+
+        let buf: [4096]u8 = undefined;
+        while (true) {
+            const n = fread(&buf[0], 1, buf.len, fp);
+            if (n == 0) break;
+            out.appendSlice(buf[0..n]) catch {
+                * = pclose(fp);
+                _.reportCrash(slot_id, now_ms);
+                return WorkerPoolError.OutOfMemory;
+            };
+        }
+        const raw_rc = pclose(fp);
+        const exit_code: i32 = (raw_rc >> 8) & 0xFF;
+        // GNU `timeout` returns 124 (SIGTERM timeout) or 137 (SIGKILL timeout)
+        const timed_out = (exit_code == 124 || exit_code == 137);
+
+        if (timed_out) {
+            _.total_timeouts_killed += 1;
+            _.reportCrash(slot_id, now_ms);
+        } else if (exit_code != 0) {
+            _.reportCrash(slot_id, now_ms);
+        } else {
+            _.release(slot_id, now_ms);
+        }
+
+        return OsExecResult{
+            exit_code: exit_code,
+            timed_out: timed_out,
+            worker_slot_id: slot_id,
+            stdout: out,
         };
     }
 

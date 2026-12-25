@@ -1,6 +1,6 @@
 {
   "name": "@eda/max98357-amp",
-  "ver": "0.7.0",
+  "ver": "0.8.0",
   "type": "eda-module",
   "visibility": "public",
   "license": "CERN-OHL-W-2.0",

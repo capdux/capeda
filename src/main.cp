@@ -3,7 +3,7 @@
 
 import { println } from "cap:io";
 
-pub const CAPEDA_VERSION: string = "0.1.0-stage0";
+pub const CAPEDA_VERSION: string = "0.8.0";
 pub const CAPEDA_DOMAIN: string = "eda.capdux.app";
 
 /// Open-source / private hardware licensing presets (OSHWA & CapEDA dual-track policy).
