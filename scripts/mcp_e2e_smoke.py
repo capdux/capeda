@@ -66,7 +66,7 @@ def main() -> int:
 
         r_list, ms = rpc(proc, 2, "tools/list", {})
         tools = [t["name"] for t in r_list["result"]["tools"]]
-        assert len(tools) == 33, f"Expected 33 MCP tools, got {len(tools)}: {tools}"
+        assert len(tools) == 36, f"Expected 36 MCP tools, got {len(tools)}: {tools}"
         print(f"  [OK] tools/list ({ms:.1f} ms) -> {len(tools)} live tools verified")
 
         calls = [
@@ -96,6 +96,8 @@ def main() -> int:
             ("eda_diag_script", {"dsl": host_dsl}),
             ("eda_export_ibom", {"dsl": host_dsl}),
             ("eda_spice_check", {"dsl": host_dsl}),
+            ("eda_silk_audit", {"dsl": host_dsl}),
+            ("eda_datasheet_md", {"dsl": host_dsl}),
             ("eda_diff_eco", {"base_dsl": s31_dsl, "head_dsl": host_dsl}),
         ]
 
@@ -121,6 +123,8 @@ def main() -> int:
 
         if (ROOT / "temp/verify-bundle-cli/MANUFACTURING_MANIFEST.json").exists():
             calls.append(("eda_verify_bundle", {"bundle_dir": "temp/verify-bundle-cli"}))
+        if (ROOT / "temp/capsense-p1-e2e/gerbers/board-F_Cu.gtl").exists():
+            calls.append(("eda_gerber_audit", {"gerber_dir": "temp/capsense-p1-e2e/gerbers"}))
 
         rid = 10
         for name, args in calls:
@@ -132,7 +136,7 @@ def main() -> int:
             assert len(txt) > 10, f"Tool {name} returned empty payload"
             print(f"  [OK] {name:<24} ({cms:5.1f} ms) -> {len(txt)} bytes")
 
-        print(f"\n[MCP E2E PASS] {len(calls)} live JSON-RPC 2.0 tool calls succeeded over stdio (catalog=33 tools).")
+        print(f"\n[MCP E2E PASS] {len(calls)} live JSON-RPC 2.0 tool calls succeeded over stdio (catalog=36 tools).")
         return 0
     finally:
         proc.stdin.close()

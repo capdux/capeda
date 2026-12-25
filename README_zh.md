@@ -119,10 +119,19 @@
 # 自动校核模拟电路物理（复位 RC、I2C 400kHz 上升时间、Buck LC 滤波、RS-485 120Ω）并导出 SPICE 3f5 .cir 网表
 ./bin/capeda spice-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（33 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 审计 PCB 丝印位号防碰撞、Pin-1 极性标识与 3 角 SMT 光学 Mark 点就绪度
+./bin/capeda silk-audit oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 发厂前独立校验真实 RS-274X 4 层铜箔 Gerber、板框、gbrjob 与 Excellon 钻孔最小孔径
+./bin/capeda gerber-audit temp/capsense-p1-e2e/gerbers
+
+# 一键生成零幻觉出版级开源硬件产品规格书（Datasheet）
+./bin/capeda datasheet oss/examples/capsense-p1/capsense_p1.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（36 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（106 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、33 工具 MCP E2E & 48 套件全绿
+# 全仓 4 重质量门禁（112 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、36 工具 MCP E2E & 51 套件全绿
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

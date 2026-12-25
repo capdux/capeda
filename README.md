@@ -119,10 +119,19 @@
 # Verify analog physics (Reset RC tau, I2C 400kHz rise time, Buck LC cutoff, RS-485 120R) & emit SPICE 3f5 .cir deck
 ./bin/capeda spice-check oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (33 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Audit PCB silkscreen RefDes collisions, Pin-1 polarity marks & 3-corner SMT optical fiducials
+./bin/capeda silk-audit oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Independently verify RS-274X 4L copper Gerbers, Edge.Cuts, gbrjob & Excellon drill CAM integrity
+./bin/capeda gerber-audit temp/capsense-p1-e2e/gerbers
+
+# Generate a publication-grade Hardware Product Datasheet directly from .ceda
+./bin/capeda datasheet oss/examples/capsense-p1/capsense_p1.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (36 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (106 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 33-tool MCP E2E & 48-suite tests
+# Unified 4-gate check (112 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 36-tool MCP E2E & 51-suite tests
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

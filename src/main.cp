@@ -22,6 +22,8 @@ import { analyzeCedaReliability } from "./kicad/reliability.cp";
 import { auditCedaPdn } from "./kicad/pdnAudit.cp";
 import { analyzeCedaBatteryLife } from "./kicad/batteryLife.cp";
 import { auditCedaSpice } from "./kicad/spiceAudit.cp";
+import { auditCedaSilkscreen } from "./kicad/silkAudit.cp";
+import { auditGerberDirectory } from "./kicad/gerberAudit.cp";
 import { writeFileSync } from "cap:fs";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
@@ -38,6 +40,7 @@ import { analyzeCedaReflow } from "./mfg/reflowProfile.cp";
 import { computeCedaLogistics } from "./mfg/logistics.cp";
 import { generateCedaExecutiveDossier } from "./mfg/dossier.cp";
 import { generateCedaIbom } from "./mfg/ibomExport.cp";
+import { generateCedaDatasheet } from "./mfg/datasheetGen.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
@@ -715,6 +718,38 @@ fn main() {
         let md = d.toMarkdown(alloc) catch { printOut("Error: failed to format dossier"); return; };
         defer md.~init();
         printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "silk-audit")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda silk-audit <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let sk = auditCedaSilkscreen(alloc, dsl.asSlice()) catch { printOut("Error: silk audit failed"); return; };
+        defer sk.~init();
+        let md = sk.toMarkdown(alloc) catch { printOut("Error: failed to format silk report"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "gerber-audit")) {
+        const gdir = it.next() ?? "";
+        if (gdir.len == 0) { printOut("Error: capeda gerber-audit <gerber_dir>"); return; }
+        let ga = auditGerberDirectory(alloc, gdir) catch { printOut("Error: gerber audit failed"); return; };
+        defer ga.~init();
+        let md = ga.toMarkdown(alloc) catch { printOut("Error: failed to format gerber report"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "datasheet")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda datasheet <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let ds = generateCedaDatasheet(alloc, dsl.asSlice()) catch { printOut("Error: datasheet generation failed"); return; };
+        defer ds.~init();
+        printOut(ds.markdown.asSlice());
         return;
     }
     if (std.mem.eql(u8, cmd, "spice-check")) {

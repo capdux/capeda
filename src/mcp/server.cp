@@ -27,6 +27,8 @@ import { analyzeCedaReliability } from "../kicad/reliability.cp";
 import { auditCedaPdn } from "../kicad/pdnAudit.cp";
 import { analyzeCedaBatteryLife } from "../kicad/batteryLife.cp";
 import { auditCedaSpice } from "../kicad/spiceAudit.cp";
+import { auditCedaSilkscreen } from "../kicad/silkAudit.cp";
+import { auditGerberDirectory } from "../kicad/gerberAudit.cp";
 import { writeFileSync } from "cap:fs";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
@@ -42,6 +44,7 @@ import { analyzeCedaReflow } from "../mfg/reflowProfile.cp";
 import { computeCedaLogistics } from "../mfg/logistics.cp";
 import { generateCedaExecutiveDossier } from "../mfg/dossier.cp";
 import { generateCedaIbom } from "../mfg/ibomExport.cp";
+import { generateCedaDatasheet } from "../mfg/datasheetGen.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
 
 pub err McpError {
@@ -217,7 +220,10 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_executive_dossier\",\"description\":\"Orchestrate 8 CapEDA engines in <15ms to emit a unified 1-page Executive Hardware Dossier (Thermal, PDN, MTBF, BOM/Panel, Reflow FPY, Mass/Shipping & Compliance) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_diag_script\",\"description\":\"Generate runnable board-exact on-device factory bring-up self-test scripts (Linux ARM64 bash i2cdetect/lspci or ESP-IDF C99 I2C probe) from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_export_ibom\",\"description\":\"Generate a zero-dependency single-file Interactive HTML BOM (ibom.html) with searchable LCSC table, persistent soldering checklist & live SVG PCB highlight from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_spice_check\",\"description\":\"Verify analog circuit physics (Reset RC tau, I2C 400kHz rise time, Buck LC cutoff & RS-485 120R termination) and emit runnable SPICE 3f5 .cir netlist from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_spice_check\",\"description\":\"Verify analog circuit physics (Reset RC tau, I2C 400kHz rise time, Buck LC cutoff & RS-485 120R termination) and emit runnable SPICE 3f5 .cir netlist from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_silk_audit\",\"description\":\"Audit PCB silkscreen RefDes collision (<1.5mm), Pin-1 polarity marking count & 3-corner global SMT optical fiducial readiness from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_gerber_audit\",\"description\":\"Independently verify RS-274X 4-layer copper Gerbers, Edge.Cuts, gbrjob & Excellon drill min-hole diameter before JLCPCB upload\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"gerber_dir\":{{\"type\":\"string\"}}}},\"required\":[\"gerber_dir\"]}}}}," ++
+            "{{\"name\":\"eda_datasheet_md\",\"description\":\"Generate a publication-grade Hardware Product Datasheet (Thermal, PDN, SPICE, MTBF, BOM, GPIO pinout & Compliance) directly from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -771,6 +777,46 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             let js = sp.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_silk_audit")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let sk = auditCedaSilkscreen(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"silk_audit_failed\"}", true);
+            };
+            defer sk.~init();
+            let js = sk.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_gerber_audit")) {
+            let g_opt = extractJsonString(alloc, req_line, "gerber_dir");
+            if (g_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing gerber_dir\"}", true);
+            let g = g_opt ?? OwnedBytes.init(alloc);
+            defer g.~init();
+            let ga = auditGerberDirectory(alloc, g.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"gerber_audit_failed\"}", true);
+            };
+            defer ga.~init();
+            let js = ga.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_datasheet_md")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let ds = generateCedaDatasheet(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"datasheet_failed\"}", true);
+            };
+            defer ds.~init();
+            return wrapToolTextResult(alloc, id_tok, ds.markdown.asSlice(), false);
         }
 
         * = contains(tname, "eda_");
