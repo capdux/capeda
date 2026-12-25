@@ -1,6 +1,6 @@
 # CapEDA (`eda.capdux.app`)
 
-[中文文档](README_zh.md) | [Performance Benchmark](doc/BENCHMARK.md) | [Voice Puck S31 Spec](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [CapHost S76 Spec](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md) | [CapSense P1 Spec](oss/examples/capsense-p1/CAPSENSE_P1_SPEC.md)
+[中文文档](README_zh.md) | [Performance Benchmark](doc/BENCHMARK.md) | [Voice Puck S31](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [CapHost S76](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md) | [CapSense P1](oss/examples/capsense-p1/CAPSENSE_P1_SPEC.md) | [CapDrive M1](oss/examples/capdrive-m1/CAPDRIVE_M1_SPEC.md)
 
 **AI-Native Headless Electronic Design Automation (EDA) + Pure-Rust 3D Enclosure + Paid Expert Review + Verified Group Buy Platform**, built in pure **CP** on **Capdux Container** (`Dux` runtime), powered by headless **KiCad 11** (isolated OS worker pool) and ultra-lightweight pure-Rust **Sculta** 3D/STEP engine.
 
@@ -9,6 +9,7 @@
 1. **Flagship #1 — `Voice Puck S31`**: Ø76×39 mm CNC 6063 anodized aluminum tube + PA12 RF dome, dual Ø68 mm 4-layer circular PCBs (`ESP32-S31-WROOM-3U`, `ES7210` + `ES8311` + `NS4150`, 3-mic 120° array, 6× WS2812B DOA ring, screwless capacitive `VOL-`/`VOL+` touch springs). Both boards pass real KiCad 11 **`ERC = 0 (0 func warn) / DRC = 0 / Unconnected = 0 / Free 90° = 0`**.
 2. **Flagship #2 — `CapHost S76 Pocket`**: 84×84×28 mm R12 fanless 0 dBA CNC aluminum unibody + PA12 skylight, 76×76 mm 8 mm-chamfered 4-layer `RK3576` SOM carrier (`2×` 24-pin USB 3.2 Gen1 Type-C, `CH224K` 12V PD Sink, `TPS565201` 5V/5A sync buck, 4-lane Mini-HDMI 2.1, `M.2 2242` NVMe, `RTL8852BS` Wi-Fi 6 / BT 5.4, `HYM8563` RTC). Passes real KiCad 11 **`ERC = 0 (0 func warn) / DRC = 0 / Unconnected = 0 / Free 90° = 0`** + **7/7 IPC-2152 power rails PASS** + **IEC 62368-1 passive thermal PASS (41.7 °C case)**.
 3. **Flagship #3 — `CapSense P1`**: 68×54 mm 4-layer industrial environmental & human presence node (`ESP32-S3-WROOM-1`, Bosch `BME688` VOC/Temp/Humidity/Pressure, 24 GHz mmWave radar header, `SP3485EN` RS-485/Modbus with `120 Ω` termination & `SM712` ESD). Passes real KiCad 11 **`7/7 CERTIFIED_FOR_PRODUCTION` (`DFM 100/100`, `EMC 100/100`, `ERC = 0`, `DRC = 0`, `Qty100 ¥24.33`)**.
+4. **Flagship #4 — `CapDrive M1`**: 68×54 mm 4-layer embodied-AI robotics actuator & CAN-FD controller (`ESP32-S3-WROOM-1`, `DRV8833` dual H-bridge w/ fail-safe PWM pull-downs, `TJA1051T/3` 5 Mbps CAN-FD w/ `120 Ω` & `PESD1CAN` ESD, `AS5600` 12-bit magnetic angle encoder). Passes real KiCad 11 **`7/7 CERTIFIED_FOR_PRODUCTION` (`DFM 100/100`, `EMC 100/100`, `ERC = 0`, `DRC = 0`, `Qty100 ¥26.36`, `MTBF 618.3 yrs`)**.
 
 ## Key Capabilities
 
@@ -131,7 +132,7 @@
 # Launch native stdio MCP (JSON-RPC 2.0) server (36 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (112 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 36-tool MCP E2E & 51-suite tests
+# Unified 4-gate check (114 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 36-tool MCP E2E & 52-suite tests
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

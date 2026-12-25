@@ -31,7 +31,7 @@ python3 scripts/mcp_e2e_smoke.py
 
 | # | Tool Name | Purpose | Typical Latency |
 |---:|---|---|---:|
-| 1 | `eda_list_blocks` | List verified `@eda/*` hardware blocks (15 official CERN-OHL-W-2.0 blocks) & flagship specs | `< 1 ms` |
+| 1 | `eda_list_blocks` | List verified `@eda/*` hardware blocks (17 official CERN-OHL-W-2.0 blocks) & 4 flagship specs | `< 1 ms` |
 | 2 | `eda_synthesize_ceda` | Convert natural-language CN/EN prompt into verified zero-hallucination `.ceda` Code-as-Circuit | `< 2 ms` |
 | 3 | `eda_check_block_deps` | Pre-flight validate `@eda/*` composition (power rails, 4L stackup, MCU host conflicts) | `< 1 ms` |
 | 4 | `eda_validate_dsl` | Parse `.ceda`, run ERC/DRC & 45-degree multilayer wavefront routing + meander tuning | `~10–40 ms` |

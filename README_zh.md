@@ -1,14 +1,15 @@
 # CapEDA (`eda.capdux.app`)
 
-[English](README.md) | [性能基准测试](doc/BENCHMARK_zh.md) | [1 号作品 Voice Puck S31](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [2 号作品 CapHost S76](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md) | [3 号作品 CapSense P1](oss/examples/capsense-p1/CAPSENSE_P1_SPEC.md)
+[English](README.md) | [性能基准测试](doc/BENCHMARK_zh.md) | [1 号 Voice Puck S31](oss/examples/voice-puck-s31/VOICE_PUCK_SPEC.md) | [2 号 CapHost S76](oss/examples/caphost-s76/CAPHOST_S76_SPEC.md) | [3 号 CapSense P1](oss/examples/capsense-p1/CAPSENSE_P1_SPEC.md) | [4 号 CapDrive M1](oss/examples/capdrive-m1/CAPDRIVE_M1_SPEC.md)
 
 **面向 AI 与普通人的无头原生电子硬件设计平台（AI-Native Headless EDA + 纯 Rust 3D 外壳 + 付费专家审图 + 验证后拼单）**。采用 **Open-Core 双层架构**（开源引擎/DSL/积木生态 + 闭源商业云平台），基于纯血 **CP** 与 **Capdux 容器（`Dux` 调度体系）** 构建，通过**独立 OS Worker 进程池**封装剥离 GUI/OCCT 的 **KiCad 11 无头内核**与纯 Rust 超轻量 3D/STEP 引擎 **Sculta**，让普通人也能用 AI 做出可量产、通电不冒烟的硬件产品。
 
-## 三大生产级开源标杆作品（已上线 [`eda.capdux.app`](https://eda.capdux.app)）
+## 四大生产级开源标杆作品——「听·算·感·动」具身 AI 全家福（已上线 [`eda.capdux.app`](https://eda.capdux.app)）
 
-1. **1 号作品 — `Voice Puck S31`**：Ø76×39 mm CNC 6063 阳极氧化铝管 + PA12 射频天窗顶盖，双 Ø68 mm 4 层圆形板（`ESP32-S31-WROOM-3U`、`ES7210`+`ES8311`+`NS4150`、120° 3 麦环、6 颗 WS2812B DOA 灯环、免开孔电容触摸 `VOL-`/`VOL+` 弹簧）。双板实测真机 KiCad 11 **`ERC = 0（0 功能告警）/ DRC = 0 / 0 断线 / 0 直角`**。
-2. **2 号作品 — `CapHost S76 Pocket`**：84×84×28 mm R12 零风扇 0 dBA CNC 一体铝壳 + PA12 双天线天窗，76×76 mm 8 mm 切角 4 层 `RK3576` 核心板载板（双 24 脚 USB 3.2 Gen1 Type-C、`CH224K` 12V PD Sink、`TPS565201` 5V/5A 同步降压、完整 4 通道 Mini-HDMI 2.1、`M.2 2242` NVMe、`RTL8852BS` Wi-Fi 6 / BT 5.4、`HYM8563` RTC）。实测真机 KiCad 11 **`ERC = 0（0 功能告警）/ DRC = 0 / 0 断线 / 0 直角`** + **7/7 IPC-2152 电源轨 100% PASS** + **IEC 62368-1 无风扇铝壳稳态 41.7 °C PASS**。
-3. **3 号作品 — `CapSense P1`**：68×54 mm 4 层工业环境与存在感知节点（`ESP32-S3-WROOM-1`、Bosch `BME688` VOC/温湿气压、24GHz 毫米波雷达口、`SP3485EN` RS-485/Modbus + `120 Ω` 端接 + `SM712` ESD）。实测真机 KiCad 11 **`7/7 满分认证（DFM 100/100、EMC 100/100、ERC = 0、DRC = 0、Qty100 仅 ¥24.33）`**。
+1. **1 号作品（听）— `Voice Puck S31`**：Ø76×39 mm CNC 6063 阳极氧化铝管 + PA12 射频天窗顶盖，双 Ø68 mm 4 层圆形板（`ESP32-S31-WROOM-3U`、`ES7210`+`ES8311`+`NS4150`、120° 3 麦环、6 颗 WS2812B DOA 灯环、免开孔电容触摸 `VOL-`/`VOL+` 弹簧）。双板实测真机 KiCad 11 **`ERC = 0（0 功能告警）/ DRC = 0 / 0 断线 / 0 直角`**。
+2. **2 号作品（算）— `CapHost S76 Pocket`**：84×84×28 mm R12 零风扇 0 dBA CNC 一体铝壳 + PA12 双天线天窗，76×76 mm 8 mm 切角 4 层 `RK3576` 核心板载板（双 24 脚 USB 3.2 Gen1 Type-C、`CH224K` 12V PD Sink、`TPS565201` 5V/5A 同步降压、完整 4 通道 Mini-HDMI 2.1、`M.2 2242` NVMe、`RTL8852BS` Wi-Fi 6 / BT 5.4、`HYM8563` RTC）。实测真机 KiCad 11 **`ERC = 0（0 功能告警）/ DRC = 0 / 0 断线 / 0 直角`** + **7/7 IPC-2152 电源轨 100% PASS** + **IEC 62368-1 无风扇铝壳稳态 41.7 °C PASS**。
+3. **3 号作品（感）— `CapSense P1`**：68×54 mm 4 层工业环境与存在感知节点（`ESP32-S3-WROOM-1`、Bosch `BME688` VOC/温湿气压、24GHz 毫米波雷达口、`SP3485EN` RS-485/Modbus + `120 Ω` 端接 + `SM712` ESD）。实测真机 KiCad 11 **`7/7 满分认证（DFM 100/100、EMC 100/100、ERC = 0、DRC = 0、Qty100 仅 ¥24.33）`**。
+4. **4 号作品（动）— `CapDrive M1`**：68×54 mm 4 层具身 AI 机器人关节执行器与 CAN-FD 节点（`ESP32-S3-WROOM-1`、`DRV8833` 双 H 桥 + 上电防误转下拉、`TJA1051T/3` 5Mbps CAN-FD + `120 Ω` 端接 + `PESD1CAN` ESD、`AS5600` 12-bit 磁编码器）。实测真机 KiCad 11 **`7/7 满分认证（DFM 100/100、EMC 100/100、ERC = 0、DRC = 0、Qty100 仅 ¥26.36、MTBF 618.3 年）`**。
 
 ## 核心亮点
 
@@ -131,7 +132,7 @@
 # 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（36 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（112 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、36 工具 MCP E2E & 51 套件全绿
+# 全仓 4 重质量门禁（114 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、36 工具 MCP E2E & 52 套件全绿
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

@@ -1,0 +1,9 @@
+{
+  "name": "@eda/capdrive-motor-bridge",
+  "ver": "1.0.0",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "description": "Dual H-Bridge Motor Driver (DRV8833 C50506) with 10uF VBAT bulk filter, 0.2-ohm current sense & JST-PH motor header",
+  "tags": ["motor", "robotics", "drv8833", "h-bridge", "actuator"]
+}

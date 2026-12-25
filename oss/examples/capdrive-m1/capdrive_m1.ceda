@@ -1,0 +1,23 @@
+# CapEDA Flagship #4 Open-Source Hardware — CapDrive M1 Embodied-AI Robotics Actuator & CAN-FD Node
+# License: CERN-OHL-W-2.0 (Hardware) / MIT (Firmware)
+# Form Factor: 68.0 x 54.0mm 4-Layer Compact Robotics Motor & CAN-FD Controller
+# Architecture: ESP32-S3-WROOM-1 (Wi-Fi/BLE) + USB-C Power/LiPo + DRV8833 H-Bridge Motor Driver +
+#               TJA1051T/3 5Mbps CAN-FD Bus w/ 120R Termination & PESD1CAN ESD + I2C Angle Encoder
+
+board "capdrive_m1_actuator" 68.0 54.0 4
+
+use @eda/esp32-s3-core at 34.0 14.0
+use @eda/typec-lipo-charger at 34.0 50.0
+use @eda/capdrive-motor-bridge at 14.0 30.0
+use @eda/capdrive-canfd-encoder at 54.0 30.0
+
+gpio PIN_MOTOR_PWM_A 4 MOTOR_PWM_A
+gpio PIN_MOTOR_PWM_B 5 MOTOR_PWM_B
+gpio PIN_MOTOR_EN 6 MOTOR_EN
+gpio PIN_CAN_TX 12 CAN_TX
+gpio PIN_CAN_RX 13 CAN_RX
+gpio PIN_I2C_SDA 8 I2C_SDA
+gpio PIN_I2C_SCL 9 I2C_SCL
+
+constraint diff_pair USB_DP USB_DM 90.0
+constraint edge_connector J1 BOTTOM 0.0

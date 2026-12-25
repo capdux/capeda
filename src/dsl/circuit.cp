@@ -24,6 +24,7 @@ import {
     isValidPassiveValue as typesIsValidPassiveValue,
 } from "./types.cp";
 import { addCapSenseEnvRadarBlock, addCapSenseRs485OledBlock } from "./sensorBlocks.cp";
+import { addCapDriveMotorBridgeBlock, addCapDriveCanFdEncoderBlock } from "./motorBlocks.cp";
 
 pub const CircuitError = TypesCircuitError;
 pub const ConstraintKind = TypesConstraintKind;
@@ -512,6 +513,14 @@ pub struct CircuitDesign {
         }
         if (sliceEq(block_name, "@eda/capsense-rs485-oled")) {
             return addCapSenseRs485OledBlock(_, cx, cy);
+        }
+
+        // --- CapEDA Flagship #4: CapDrive M1 Embodied-AI Robotics Actuator & 5Mbps CAN-FD ---
+        if (sliceEq(block_name, "@eda/capdrive-motor-bridge")) {
+            return addCapDriveMotorBridgeBlock(_, cx, cy);
+        }
+        if (sliceEq(block_name, "@eda/capdrive-canfd-encoder")) {
+            return addCapDriveCanFdEncoderBlock(_, cx, cy);
         }
 
         return CircuitError.UnknownBlock;

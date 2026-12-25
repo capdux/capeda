@@ -1,0 +1,9 @@
+{
+  "name": "@eda/capdrive-canfd-encoder",
+  "ver": "1.0.0",
+  "type": "eda-module",
+  "visibility": "public",
+  "license": "CERN-OHL-W-2.0",
+  "description": "5Mbps Industrial CAN-FD Transceiver (TJA1051T/3 C386827) with 120-ohm termination, PESD1CAN ESD & I2C magnetic encoder pull-ups",
+  "tags": ["can-fd", "robotics", "tja1051", "esd", "encoder"]
+}

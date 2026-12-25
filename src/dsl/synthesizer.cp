@@ -23,6 +23,7 @@ pub enum TargetPlatform {
     Esp32S31Puck,
     Rk3576Host,
     CapSenseP1,
+    CapDriveM1,
 }
 
 pub struct SynthesizedDesign {
@@ -49,6 +50,7 @@ pub struct SynthesizedDesign {
             TargetPlatform.Esp32S31Puck => return "esp32-s31-puck",
             TargetPlatform.Rk3576Host => return "rk3576-mini-host",
             TargetPlatform.CapSenseP1 => return "capsense-p1-industrial",
+            TargetPlatform.CapDriveM1 => return "capdrive-m1-robotics",
         }
     }
 
@@ -156,6 +158,9 @@ pub fn synthesizeCedaFromPrompt(alloc: std.mem.Allocator, prompt: []const u8): S
     const want_sense = hasAny(trimmed, "bme688", "rs485", "rs-485", "modbus") ||
         hasAny(trimmed, "mmwave", "radar", "雷达", "温湿度") ||
         hasAny(trimmed, "capsense", "工业节点", "环境传感", "存在感知");
+    const want_drive = hasAny(trimmed, "motor", "drv8833", "canfd", "can-fd") ||
+        hasAny(trimmed, "robotics", "actuator", "as5600", "capdrive") ||
+        hasAny(trimmed, "电机", "机器人", "机械臂", "执行器");
     const want_audio = hasAny(trimmed, "voice", "audio", "mic", "speaker") ||
         hasAny(trimmed, "语音", "麦克风", "喇叭", "功放") ||
         hasAny(trimmed, "es8311", "inmp441", "max98357", "对话");
@@ -165,6 +170,8 @@ pub fn synthesizeCedaFromPrompt(alloc: std.mem.Allocator, prompt: []const u8): S
         platform = TargetPlatform.Rk3576Host;
     } else if (want_puck) {
         platform = TargetPlatform.Esp32S31Puck;
+    } else if (want_drive) {
+        platform = TargetPlatform.CapDriveM1;
     } else if (want_sense) {
         platform = TargetPlatform.CapSenseP1;
     } else if (want_audio) {
@@ -248,6 +255,27 @@ pub fn synthesizeCedaFromPrompt(alloc: std.mem.Allocator, prompt: []const u8): S
                 "gpio PIN_RS485_DE 11 RS485_DE\n",
             ) catch return SynthError.OutOfMemory;
             rat.appendSlice("CapSense P1 4L industrial node: ESP32-S3 Wi-Fi/BLE + BME688 VOC/Env + 24GHz mmWave radar + SP3485EN RS-485 w/ SM712 ESD") catch return SynthError.OutOfMemory;
+        },
+        TargetPlatform.CapDriveM1 => {
+            bname.appendSlice("synth_capdrive_m1") catch return SynthError.OutOfMemory;
+            layers = 4;
+            blocks = 4;
+            ceda.appendSlice(
+                "# Synthesized by CapEDA Natural-Language Hardware Synthesizer\n" ++
+                "board \"synth_capdrive_m1\" 68.0 54.0 4\n" ++
+                "use @eda/esp32-s3-core at 34.0 14.0\n" ++
+                "use @eda/typec-lipo-charger at 34.0 50.0\n" ++
+                "use @eda/capdrive-motor-bridge at 14.0 30.0\n" ++
+                "use @eda/capdrive-canfd-encoder at 54.0 30.0\n" ++
+                "gpio PIN_MOTOR_PWM_A 4 MOTOR_PWM_A\n" ++
+                "gpio PIN_MOTOR_PWM_B 5 MOTOR_PWM_B\n" ++
+                "gpio PIN_MOTOR_EN 6 MOTOR_EN\n" ++
+                "gpio PIN_CAN_TX 12 CAN_TX\n" ++
+                "gpio PIN_CAN_RX 13 CAN_RX\n" ++
+                "gpio PIN_I2C_SDA 8 I2C_SDA\n" ++
+                "gpio PIN_I2C_SCL 9 I2C_SCL\n",
+            ) catch return SynthError.OutOfMemory;
+            rat.appendSlice("CapDrive M1 4L robotics actuator: ESP32-S3 + DRV8833 H-Bridge + TJA1051T/3 5Mbps CAN-FD w/ 120R/ESD + AS5600 12-bit angle encoder") catch return SynthError.OutOfMemory;
         },
         TargetPlatform.Esp32S3Voice => {
             bname.appendSlice("synth_esp32_s3_voice") catch return SynthError.OutOfMemory;

@@ -52,7 +52,7 @@ pub err McpError {
 }
 
 pub const MCP_PROTOCOL_VERSION: []const u8 = "2024-11-05";
-pub const MCP_SERVER_VERSION: []const u8 = "1.3.0";
+pub const MCP_SERVER_VERSION: []const u8 = "1.4.0";
 
 fn contains(hay: []const u8, needle: []const u8): bool {
     return std.mem.indexOf(u8, hay, needle) != null;
@@ -245,8 +245,9 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
                 "\"@eda/esp32-s3-core\",\"@eda/typec-lipo-charger\",\"@eda/es8311-audio\",\"@eda/inmp441-mic\",\"@eda/max98357-amp\"," ++
                 "\"@eda/esp32-s31-core\",\"@eda/s31-audio-aec\",\"@eda/s31-power-mute\",\"@eda/s31-mic-ring-3ch\"," ++
                 "\"@eda/rk3576-som-core\",\"@eda/caphost-pd-power\",\"@eda/caphost-io-ports\",\"@eda/caphost-wireless-nvme\"," ++
-                "\"@eda/capsense-env-radar\",\"@eda/capsense-rs485-oled\"" ++
-                "],\"flagships\":[\"voice-puck-s31 (100/100)\",\"caphost-s76 (96/100, 10/12 diff PASS)\",\"capsense-p1 (100/100)\"]}";
+                "\"@eda/capsense-env-radar\",\"@eda/capsense-rs485-oled\"," ++
+                "\"@eda/capdrive-motor-bridge\",\"@eda/capdrive-canfd-encoder\"" ++
+                "],\"flagships\":[\"voice-puck-s31 (100/100)\",\"caphost-s76 (96/100, 10/12 diff PASS)\",\"capsense-p1 (100/100)\",\"capdrive-m1 (100/100)\"]}";
             return wrapToolTextResult(alloc, id_tok, catalog, false);
         }
 
