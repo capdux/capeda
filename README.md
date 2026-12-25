@@ -19,13 +19,13 @@
 ## Quick Start
 
 ```bash
-# Build native capeda CLI (v0.9.6)
+# Build native capeda CLI (v1.0.0-rc1)
 /root/.cap/bin/cap build
 
 # Environment health check
 ./bin/capeda doctor
 
-# One-command 6-Dimension Production Hardware Certification (KiCad 11 + SI + Thermal + Power + BOM + CNC Fit + SHA-256)
+# One-command 7-Dimension Production Hardware Certification (KiCad 11 + SI + Thermal + Power + BOM + CNC Fit + EMC + SHA-256)
 ./bin/capeda certify oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/cert-out
 
 # One-command turnkey JLCPCB build (KiCad 11 ERC/DRC + Gerbers + BOM/CPL + SI Audit + SHA-256)

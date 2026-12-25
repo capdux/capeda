@@ -19,13 +19,13 @@
 ## 快速开始
 
 ```bash
-# 编译原生 capeda CLI (v0.9.6)
+# 编译原生 capeda CLI (v1.0.0-rc1)
 /root/.cap/bin/cap build
 
 # 本地环境一键体检
 ./bin/capeda doctor
 
-# 一键 6 维量产硬件认证（真实 KiCad 11 + 高速 SI + 电源树 + 铝壳散热 + 嘉立创 BOM + CNC 干涉 + SHA-256 证书）
+# 一键 7 维量产硬件认证（真实 KiCad 11 + 高速 SI + 电源树 + 铝壳散热 + 嘉立创 BOM + CNC 干涉 + FCC/CE EMC + SHA-256）
 ./bin/capeda certify oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/cert-out
 
 # 一键发厂打包（真实 KiCad 11 ERC/DRC + Gerber/钻孔 + BOM/CPL + 高速 SI + SHA-256 清单）

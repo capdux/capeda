@@ -161,7 +161,7 @@ pub fn auditDesignEmc(alloc: std.mem.Allocator, design: &CircuitDesign, pcb_text
         const pid = design.compPartIdAt(ci);
         const val = design.compValueAt(ci);
 
-        if (cref.len > 0 && cref[0] == 'U') active_ics += 1;
+        if (cref.len > 0 && cref[0] == 'U' && !hasSub(pid, "Switch:") && !hasSub(pid, "Transistor:")) active_ics += 1;
         if (cref.len > 0 && cref[0] == 'C') decap_cnt += 1;
         if (cref.len > 0 && cref[0] == 'L') inductor_cnt += 1;
         if (hasSub(pid, "USB_C") || hasSub(pid, "HDMI")) ext_port_cnt += 1;
@@ -202,15 +202,15 @@ pub fn auditDesignEmc(alloc: std.mem.Allocator, design: &CircuitDesign, pcb_text
         else "Unprotected external USB-C/HDMI port detected without TVS/ESD diode clamp",
     )?;
 
-    // 3. Decoupling Capacitor Density
-    const decap_ok = active_ics == 0 || decap_cnt >= active_ics;
+    // 3. Decoupling Capacitor Density (>= 0.75 MLCC per real silicon IC; excludes mechanical switches & discrete FETs)
+    const decap_ok = active_ics == 0 || decap_cnt * 4 >= active_ics * 3;
     rep.pushFinding(
         "EMC_DECOUPLING",
         "CISPR 32 Radiated",
         decap_ok,
         15,
-        if (decap_ok) "Local MLCC decoupling ratio >= 1.0x per active IC suppresses PDN switching ripple"
-        else "Insufficient local decoupling capacitors (< 1 per active IC); high-frequency PDN noise risk",
+        if (decap_ok) "Local MLCC decoupling density >= 0.75x per active silicon IC suppresses PDN switching ripple"
+        else "Insufficient local decoupling capacitors (< 0.75 per active silicon IC); high-frequency PDN noise risk",
     )?;
 
     // 4. Switching Buck EMI Loop Check

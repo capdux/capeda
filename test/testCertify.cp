@@ -9,15 +9,15 @@ import { exists } from "cap:fs";
 import { readFileOwned } from "../src/kicad/partStore.cp";
 import { certifyCedaProduction, CertStatus } from "../src/mfg/certify.cp";
 
-test("1. Unified 6-Dimension Production Certification on Voice Puck S31 -> 6/6 Gates & 100/100 (0 leaks)", fn () {
+test("1. Unified 7-Dimension Production Certification on Voice Puck S31 -> 7/7 Gates & 100/100 (0 leaks)", fn () {
     let gpa = std.heap.DebugAllocator(.{}){};
     {
         const alloc = gpa.allocator();
         const cert = certifyCedaProduction(alloc, "oss/examples/voice-puck-s31/voice_puck_mic.ceda", "temp/cert-voice-puck-mic")?;
 
         expect_eq(cert.status == CertStatus.CertifiedForProduction, true);
-        expect_eq(cert.gates_passed, 6);
-        expect_eq(cert.gates_total, 6);
+        expect_eq(cert.gates_passed, 7);
+        expect_eq(cert.gates_total, 7);
         expect_eq(cert.dfm_score, 100);
         expect_eq(cert.erc_errors, 0);
         expect_eq(cert.erc_func_warnings, 0);
@@ -27,6 +27,8 @@ test("1. Unified 6-Dimension Production Certification on Voice Puck S31 -> 6/6 G
         expect_eq(cert.power_margin_pass, true);
         expect_eq(cert.lcsc_bom_pass, true);
         expect_eq(cert.mechanical_fit_pass, true);
+        expect_eq(cert.emc_pass, true);
+        expect_eq(cert.emc_score, 100);
 
         expect_eq(exists("temp/cert-voice-puck-mic/certification.json"), true);
         expect_eq(exists("temp/cert-voice-puck-mic/CERTIFICATION_REPORT.md"), true);
@@ -34,7 +36,7 @@ test("1. Unified 6-Dimension Production Certification on Voice Puck S31 -> 6/6 G
         let md = readFileOwned(alloc, "temp/cert-voice-puck-mic/CERTIFICATION_REPORT.md")?;
         defer md.~init();
         expect_eq(std.mem.indexOf(u8, md.asSlice(), "CERTIFIED_FOR_PRODUCTION") != null, true);
-        expect_eq(std.mem.indexOf(u8, md.asSlice(), "6 / 6 Industrial Gates PASSED") != null, true);
+        expect_eq(std.mem.indexOf(u8, md.asSlice(), "7 / 7 Industrial Gates PASSED") != null, true);
     }
     expect_eq(gpa.deinit() == .ok, true);
 });
