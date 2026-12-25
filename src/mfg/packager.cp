@@ -32,6 +32,11 @@ import {
     runRealKicadExportManufacturing,
 } from "../kicad/realKicad.cp";
 import { auditKicadPcbSi } from "../kicad/siAudit.cp";
+import { analyzeThermalBudget } from "../kicad/thermalBudget.cp";
+import { solveJlcpcbStackup } from "../kicad/stackup.cp";
+import { auditDesignBom } from "./bomAudit.cp";
+import { generateBringupPlan } from "./bringupPlan.cp";
+import { compileLinuxDeviceTreeDtsi, compileCpBoardPinsModule } from "../dsl/firmwareSync.cp";
 
 pub err PackagerError {
     OutOfMemory,
@@ -157,6 +162,25 @@ pub fn packageCedaSourceTurnkey(
     defer cpl.~init();
     let pins = compileBoardPinsHeader(alloc, &design) catch return PackagerError.CompileError;
     defer pins.~init();
+    let dtsi = compileLinuxDeviceTreeDtsi(alloc, &design) catch return PackagerError.CompileError;
+    defer dtsi.~init();
+    let cp_pins = compileCpBoardPinsModule(alloc, &design) catch return PackagerError.CompileError;
+    defer cp_pins.~init();
+    let bringup = generateBringupPlan(alloc, &design) catch return PackagerError.CompileError;
+    defer bringup.~init();
+    let bringup_md = bringup.toMarkdown(alloc) catch return PackagerError.CompileError;
+    defer bringup_md.~init();
+    let th_rep = analyzeThermalBudget(alloc, &design, 25.0) catch return PackagerError.CompileError;
+    defer th_rep.~init();
+    let th_md = th_rep.toMarkdown(alloc, design.name.asSlice()) catch return PackagerError.CompileError;
+    defer th_md.~init();
+    let bom_rep = auditDesignBom(alloc, &design) catch return PackagerError.CompileError;
+    defer bom_rep.~init();
+    let bom_md = bom_rep.toMarkdown(alloc, design.name.asSlice()) catch return PackagerError.CompileError;
+    defer bom_md.~init();
+    let stk = solveJlcpcbStackup("JLC04161H-7628") catch return PackagerError.CompileError;
+    let stk_md = stk.toMarkdown(alloc) catch return PackagerError.CompileError;
+    defer stk_md.~init();
 
     let route = routeDesignManhattan(alloc, &design) catch return PackagerError.RouteError;
     defer route.~init();
@@ -172,6 +196,12 @@ pub fn packageCedaSourceTurnkey(
     let p_bom = joinPath(alloc, out_dir, "bom.csv")?; defer p_bom.~init();
     let p_cpl = joinPath(alloc, out_dir, "cpl.csv")?; defer p_cpl.~init();
     let p_hdr = joinPath(alloc, out_dir, "board_pins.h")?; defer p_hdr.~init();
+    let p_dtsi = joinPath(alloc, out_dir, "board_pins.dtsi")?; defer p_dtsi.~init();
+    let p_cppins = joinPath(alloc, out_dir, "boardPins.cp")?; defer p_cppins.~init();
+    let p_bring = joinPath(alloc, out_dir, "BRINGUP_CHECKLIST.md")?; defer p_bring.~init();
+    let p_th = joinPath(alloc, out_dir, "THERMAL_BUDGET.md")?; defer p_th.~init();
+    let p_boma = joinPath(alloc, out_dir, "BOM_COST_AUDIT.md")?; defer p_boma.~init();
+    let p_stk = joinPath(alloc, out_dir, "STACKUP_IMPEDANCE.md")?; defer p_stk.~init();
     let p_erc = joinPath(alloc, out_dir, "real_erc.json")?; defer p_erc.~init();
     let p_drc = joinPath(alloc, out_dir, "real_drc.json")?; defer p_drc.~init();
     let p_si_json = joinPath(alloc, out_dir, "si_audit.json")?; defer p_si_json.~init();
@@ -185,6 +215,12 @@ pub fn packageCedaSourceTurnkey(
     writeFileSync(p_bom.asSlice(), bom.asSlice());
     writeFileSync(p_cpl.asSlice(), cpl.asSlice());
     writeFileSync(p_hdr.asSlice(), pins.asSlice());
+    writeFileSync(p_dtsi.asSlice(), dtsi.asSlice());
+    writeFileSync(p_cppins.asSlice(), cp_pins.asSlice());
+    writeFileSync(p_bring.asSlice(), bringup_md.asSlice());
+    writeFileSync(p_th.asSlice(), th_md.asSlice());
+    writeFileSync(p_boma.asSlice(), bom_md.asSlice());
+    writeFileSync(p_stk.asSlice(), stk_md.asSlice());
 
     let erc_errs: u32 = 0;
     let erc_fwarns: u32 = 0;
@@ -250,6 +286,12 @@ pub fn packageCedaSourceTurnkey(
     appendManifestEntry(&man, &first, "bom.csv", bom.asSlice())?;
     appendManifestEntry(&man, &first, "cpl.csv", cpl.asSlice())?;
     appendManifestEntry(&man, &first, "board_pins.h", pins.asSlice())?;
+    appendManifestEntry(&man, &first, "board_pins.dtsi", dtsi.asSlice())?;
+    appendManifestEntry(&man, &first, "boardPins.cp", cp_pins.asSlice())?;
+    appendManifestEntry(&man, &first, "BRINGUP_CHECKLIST.md", bringup_md.asSlice())?;
+    appendManifestEntry(&man, &first, "THERMAL_BUDGET.md", th_md.asSlice())?;
+    appendManifestEntry(&man, &first, "BOM_COST_AUDIT.md", bom_md.asSlice())?;
+    appendManifestEntry(&man, &first, "STACKUP_IMPEDANCE.md", stk_md.asSlice())?;
     appendManifestEntry(&man, &first, "si_audit.json", si_json.asSlice())?;
     appendManifestEntry(&man, &first, "SI_AUDIT.md", si_md.asSlice())?;
     man.appendSlice("]}") catch return PackagerError.OutOfMemory;

@@ -61,10 +61,13 @@
 # 自动生成零冒烟上电 Bring-Up（冷态阻值 / 程控限流 / I2C 地址 / 5 台样机热浸）与工厂 QA 清单
 ./bin/capeda bringup oss/examples/caphost-s76/caphost_s76_carrier.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（14 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
+# 一键导出三端软硬同步固件引脚（Linux ARM64/RK3576 .dtsi + 原生 CP Strict-RAII boardPins.cp）
+./bin/capeda firmware oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（15 大实机工具，直连 CapClaw / Claude Code 等 AI 智能体）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 27 套件并行回归（0 字节泄漏）
+# 全仓 4 重质量门禁（Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）& 28 套件并行回归（0 字节泄漏）
 python3 scripts/check_gates.py
 /root/.cap/bin/cap test -m --jobs 4
 ```

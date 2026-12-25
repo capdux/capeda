@@ -24,6 +24,7 @@ import { generateCedaBringupPlan } from "./mfg/bringupPlan.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
+import { generateTriFirmwareFromCeda } from "./dsl/firmwareSync.cp";
 
 @c extern fn read(fd: i32, buf: *!, count: usize): isize;
 @c extern fn write(fd: i32, buf: *const !, count: usize): isize;
@@ -200,6 +201,7 @@ fn printUsage() {
     printOut("  capeda check-blocks <file.ceda>       (@eda/* dependency & stackup pre-flight check)");
     printOut("  capeda synth \"<prompt>\"               (Natural-language -> verified .ceda synthesizer)");
     printOut("  capeda bringup <file.ceda>            (Zero-smoke lab bring-up & 5-unit factory QA plan)");
+    printOut("  capeda firmware <file.ceda>           (Tri-target firmware sync: Linux .dtsi + Native CP)");
     printOut("  capeda certify <file.ceda> <out_dir>  (6-Dimension Production Hardware Certificate)");
     printOut("  capeda mcp   (stdio JSON-RPC 2.0 MCP server for CapClaw / AI agents)");
 }
@@ -457,6 +459,28 @@ fn main() {
         };
         defer md.~init();
         printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "firmware")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) {
+            printOut("Error: capeda firmware <file.ceda>");
+            return;
+        }
+        let dsl = readFileOwned(alloc, ceda_p) catch {
+            printOut("Error: failed to read .ceda file");
+            return;
+        };
+        defer dsl.~init();
+        let fw = generateTriFirmwareFromCeda(alloc, dsl.asSlice()) catch {
+            printOut("Error: failed to synthesize firmware artifacts");
+            return;
+        };
+        defer fw.~init();
+        printOut("/* === board_pins.dtsi (Linux DeviceTree) === */");
+        printOut(fw.dtsi.asSlice());
+        printOut("/* === boardPins.cp (Native CP Strict-RAII Module) === */");
+        printOut(fw.cp_module.asSlice());
         return;
     }
     if (std.mem.eql(u8, cmd, "bringup")) {

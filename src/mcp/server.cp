@@ -10,6 +10,7 @@ import { OwnedBytes } from "cap:col";
 import { parseCircuitDsl } from "../dsl/circuit.cp";
 import { validateBlockComposition } from "../dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "../dsl/synthesizer.cp";
+import { generateTriFirmwareFromCeda } from "../dsl/firmwareSync.cp";
 import { runErcCheck, runDrcCheck } from "../kicad/runner.cp";
 import { routeDesignManhattan } from "../kicad/router.cp";
 import { readFileOwned } from "../kicad/partStore.cp";
@@ -178,7 +179,8 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_certify_production\",\"description\":\"Run full 6-dimension industrial production hardware certification (KiCad 11 ERC/DRC, SI, DFM score, Thermal, Power Margin, BOM/LCSC, CNC Fit) and emit SHA-256 certificate\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"ceda_path\":{{\"type\":\"string\"}},\"out_dir\":{{\"type\":\"string\"}}}},\"required\":[\"ceda_path\",\"out_dir\"]}}}}," ++
             "{{\"name\":\"eda_check_block_deps\",\"description\":\"Pre-flight validate @eda/* block composition in <1ms (unknown blocks, 4L stackup, 5V/3.3V power source, host MCU, dual-host & family conflicts)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_synthesize_ceda\",\"description\":\"Synthesize a verified, zero-hallucination .ceda Code-as-Circuit design from natural-language Chinese/English prompt with BOM cost & thermal estimate\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"prompt\":{{\"type\":\"string\"}}}},\"required\":[\"prompt\"]}}}}," ++
-            "{{\"name\":\"eda_bringup_plan\",\"description\":\"Generate a zero-smoke power-on bring-up checklist (unpowered R-to-GND, bench ILIM, +/-3% rail windows, I2C/HDMI/NVMe/Audio QA & 5-unit burn-in gate)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_bringup_plan\",\"description\":\"Generate a zero-smoke power-on bring-up checklist (unpowered R-to-GND, bench ILIM, +/-3% rail windows, I2C/HDMI/NVMe/Audio QA & 5-unit burn-in gate)\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_export_firmware\",\"description\":\"Generate synchronized Linux ARM64/RK3576 DeviceTree (.dtsi) & Native CP (boardPins.cp) firmware pinout modules directly from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -453,6 +455,23 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             let js = plan.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_export_firmware")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let fw = generateTriFirmwareFromCeda(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"firmware_sync_failed\"}", true);
+            };
+            defer fw.~init();
+            let combined = OwnedBytes.init(alloc);
+            defer combined.~init();
+            combined.appendSlice(fw.dtsi.asSlice()) catch return McpError.OutOfMemory;
+            combined.appendSlice("\n---\n") catch return McpError.OutOfMemory;
+            combined.appendSlice(fw.cp_module.asSlice()) catch return McpError.OutOfMemory;
+            return wrapToolTextResult(alloc, id_tok, combined.asSlice(), false);
         }
 
         * = contains(tname, "eda_");
