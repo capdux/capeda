@@ -25,6 +25,8 @@ import { auditCedaSpice } from "./kicad/spiceAudit.cp";
 import { auditCedaSilkscreen } from "./kicad/silkAudit.cp";
 import { auditGerberDirectory } from "./kicad/gerberAudit.cp";
 import { computeCedaThermalMap } from "./kicad/thermalMap.cp";
+import { analyzeCedaRfLink } from "./kicad/rfLink.cp";
+import { auditCedaEsdCreepage } from "./kicad/esdCreepage.cp";
 import { writeFileSync } from "cap:fs";
 import { handleMcpJsonRpc } from "./mcp/server.cp";
 import { packageCedaTurnkey } from "./mfg/packager.cp";
@@ -45,7 +47,9 @@ import { generateCedaDatasheet } from "./mfg/datasheetGen.cp";
 import { generateCedaCableBom } from "./mfg/cableBom.cp";
 import { generateCedaCi } from "./mfg/ciGen.cp";
 import { analyzeCedaCostOpt } from "./mfg/costOptimize.cp";
+import { generateCedaLabels } from "./mfg/labelGen.cp";
 import { auditCedaMechanicalFit } from "./cad3d/fitCheck.cp";
+import { generateCedaMechBom } from "./cad3d/mechBom.cp";
 import { validateBlockComposition } from "./dsl/blockRegistry.cp";
 import { synthesizeCedaFromPrompt } from "./dsl/synthesizer.cp";
 import { generateTriFirmwareFromCeda } from "./dsl/firmwareSync.cp";
@@ -720,6 +724,54 @@ fn main() {
         let d = generateCedaExecutiveDossier(alloc, dsl.asSlice()) catch { printOut("Error: dossier failed"); return; };
         defer d.~init();
         let md = d.toMarkdown(alloc) catch { printOut("Error: failed to format dossier"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "rf-link")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda rf-link <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let rf = analyzeCedaRfLink(alloc, dsl.asSlice()) catch { printOut("Error: rf-link failed"); return; };
+        defer rf.~init();
+        let md = rf.toMarkdown(alloc) catch { printOut("Error: format rf-link failed"); return; };
+        defer md.~init();
+        printOut(md.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "labels")) {
+        const ceda_p = it.next() ?? "";
+        const out_svg = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda labels <file.ceda> [out.svg]"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let lb = generateCedaLabels(alloc, dsl.asSlice(), 100) catch { printOut("Error: labels failed"); return; };
+        defer lb.~init();
+        if (out_svg.len > 0) writeFileSync(out_svg, lb.laser_svg.asSlice());
+        let js = lb.toJson(alloc) catch { printOut("LABELS OK"); return; };
+        defer js.~init();
+        printOut(js.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "mech-bom")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda mech-bom <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let mb = generateCedaMechBom(alloc, dsl.asSlice()) catch { printOut("Error: mech-bom failed"); return; };
+        defer mb.~init();
+        printOut(mb.markdown.asSlice());
+        return;
+    }
+    if (std.mem.eql(u8, cmd, "esd-check")) {
+        const ceda_p = it.next() ?? "";
+        if (ceda_p.len == 0) { printOut("Error: capeda esd-check <file.ceda>"); return; }
+        let dsl = readFileOwned(alloc, ceda_p) catch { printOut("Error: failed to read .ceda file"); return; };
+        defer dsl.~init();
+        let es = auditCedaEsdCreepage(alloc, dsl.asSlice()) catch { printOut("Error: esd-check failed"); return; };
+        defer es.~init();
+        let md = es.toMarkdown(alloc) catch { printOut("Error: format esd-check failed"); return; };
         defer md.~init();
         printOut(md.asSlice());
         return;

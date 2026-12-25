@@ -141,10 +141,22 @@
 # 量化嘉立创基础/扩展库 SMT 换料费与 Qty5→Qty500 降本行动路线图
 ./bin/capeda cost-opt oss/examples/capdrive-m1/capdrive_m1.ceda
 
-# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（40 大实机工具，详见 doc/MCP_INTEGRATION.md）
+# 计算 Friis + 室内多墙 Wi-Fi 6 / BLE 5.4 RF 链路预算、PA12 天窗损耗与 15m 衰落余量
+./bin/capeda rf-link oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 一键导出 CNC 铝壳激光镭雕合规铭牌 SVG（CE/FCC/RoHS/OSHWA）与 100 套序列号 CSV
+./bin/capeda labels oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/caphost_label.svg
+
+# 自动生成 CNC 铝壳、PA12 MJF、SLA 导光件、导热硅胶垫与紧固件结构 BOM（Qty5→500）
+./bin/capeda mech-bom oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# 审计 IPC-2221B 电压爬电/电气间隙与 IEC 61000-4-2 外部接口 ESD 保护管距离
+./bin/capeda esd-check oss/examples/capdrive-m1/capdrive_m1.ceda
+
+# 启动原生 stdio MCP (JSON-RPC 2.0) 硬件设计工具服务（44 大实机工具，详见 doc/MCP_INTEGRATION.md）
 ./bin/capeda mcp
 
-# 全仓 4 重质量门禁（122 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、40 工具 MCP E2E & 56 套件全绿
+# 全仓 4 重质量门禁（130 个 .cp 文件 Strict-RAII / ≤1500 行 / OSS 脱敏 / Web JS）、44 工具 MCP E2E & 60 套件全绿
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

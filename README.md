@@ -141,10 +141,22 @@
 # Generate ranked JLCPCB Basic/Extended SMT feeder & Qty 5->500 volume Cost-Down Playbook
 ./bin/capeda cost-opt oss/examples/capdrive-m1/capdrive_m1.ceda
 
-# Launch native stdio MCP (JSON-RPC 2.0) server (40 live hardware tools; see doc/MCP_INTEGRATION.md)
+# Compute Friis + indoor multi-wall Wi-Fi 6 / BLE 5.4 RF link budget & PA12 window loss
+./bin/capeda rf-link oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Generate CNC housing laser-engraving regulatory SVG & 100-unit serial/QR batch CSV
+./bin/capeda labels oss/examples/caphost-s76/caphost_s76_carrier.ceda temp/caphost_label.svg
+
+# Generate CNC aluminum / PA12 MJF / SLA light-pipe & fastener mechanical BOM (Qty 5->500)
+./bin/capeda mech-bom oss/examples/caphost-s76/caphost_s76_carrier.ceda
+
+# Audit IPC-2221B voltage creepage/clearance & IEC 61000-4-2 ESD diode proximity
+./bin/capeda esd-check oss/examples/capdrive-m1/capdrive_m1.ceda
+
+# Launch native stdio MCP (JSON-RPC 2.0) server (44 live hardware tools; see doc/MCP_INTEGRATION.md)
 ./bin/capeda mcp
 
-# Unified 4-gate check (122 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 40-tool MCP E2E & 56-suite tests
+# Unified 4-gate check (130 .cp files Strict-RAII, <=1500 lines, OSS hygiene, Web JS), 44-tool MCP E2E & 60-suite tests
 python3 scripts/check_gates.py
 python3 scripts/mcp_e2e_smoke.py
 /root/.cap/bin/cap test -m --jobs 4

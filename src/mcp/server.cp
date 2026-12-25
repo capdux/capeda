@@ -30,6 +30,8 @@ import { auditCedaSpice } from "../kicad/spiceAudit.cp";
 import { auditCedaSilkscreen } from "../kicad/silkAudit.cp";
 import { auditGerberDirectory } from "../kicad/gerberAudit.cp";
 import { computeCedaThermalMap } from "../kicad/thermalMap.cp";
+import { analyzeCedaRfLink } from "../kicad/rfLink.cp";
+import { auditCedaEsdCreepage } from "../kicad/esdCreepage.cp";
 import { writeFileSync } from "cap:fs";
 import { packageCedaSourceTurnkey } from "../mfg/packager.cp";
 import { auditCedaBom } from "../mfg/bomAudit.cp";
@@ -49,7 +51,9 @@ import { generateCedaDatasheet } from "../mfg/datasheetGen.cp";
 import { generateCedaCableBom } from "../mfg/cableBom.cp";
 import { generateCedaCi } from "../mfg/ciGen.cp";
 import { analyzeCedaCostOpt } from "../mfg/costOptimize.cp";
+import { generateCedaLabels } from "../mfg/labelGen.cp";
 import { auditCedaMechanicalFit } from "../cad3d/fitCheck.cp";
+import { generateCedaMechBom } from "../cad3d/mechBom.cp";
 
 pub err McpError {
     OutOfMemory,
@@ -231,7 +235,11 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             "{{\"name\":\"eda_thermal_map\",\"description\":\"Solve 2D finite-difference PCB lateral copper spreading thermal heatmap, locate peak hotspot (X,Y,C), recommend thermal vias & render vector SVG from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_cable_bom\",\"description\":\"Generate mating wire-harness, connector housing, crimp terminal, AWG gauge & Shenzhen cable assembly Qty100 BOM directly from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
             "{{\"name\":\"eda_init_ci\",\"description\":\"Generate ready-to-commit GitHub Actions & CapGit Hardware CI/CD YAML workflows automating KiCad 11 certification, Gerber CAM & SHA-256 checks\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
-            "{{\"name\":\"eda_cost_optimizer\",\"description\":\"Analyze JLCPCB Basic vs Extended SMT feeder fees, panelization & Qty 5->500 volume curves to emit a ranked Hardware Cost-Down Playbook from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
+            "{{\"name\":\"eda_cost_optimizer\",\"description\":\"Analyze JLCPCB Basic vs Extended SMT feeder fees, panelization & Qty 5->500 volume curves to emit a ranked Hardware Cost-Down Playbook from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_rf_link\",\"description\":\"Compute Friis + indoor multi-wall RF link budget, PA12 window loss, Wi-Fi 6 / BLE 5.4 range & 15m fade margin from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_factory_labels\",\"description\":\"Generate CNC housing laser-engraving regulatory SVG (CE/FCC/RoHS/OSHWA) & pilot serial/QR batch CSV from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_mech_bom\",\"description\":\"Generate CNC aluminum, PA12 MJF, SLA light-pipe, fastener & thermal gap-pad mechanical BOM with Qty 5->500 pricing from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}," ++
+            "{{\"name\":\"eda_esd_clearance\",\"description\":\"Audit IPC-2221B Table 6-1 voltage creepage/clearance & IEC 61000-4-2 ESD diode physical proximity (<=18mm) to external ports from .ceda\",\"inputSchema\":{{\"type\":\"object\",\"properties\":{{\"dsl\":{{\"type\":\"string\"}}}},\"required\":[\"dsl\"]}}}}" ++
             "]}}}}",
             .{id_tok},
         ) catch return McpError.OutOfMemory;
@@ -878,6 +886,62 @@ pub fn handleMcpJsonRpc(alloc: std.mem.Allocator, req_line: []const u8): OwnedBy
             };
             defer co.~init();
             let js = co.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_rf_link")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let rf = analyzeCedaRfLink(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"rf_link_failed\"}", true);
+            };
+            defer rf.~init();
+            let js = rf.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_factory_labels")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let lb = generateCedaLabels(alloc, d.asSlice(), 100) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"labels_failed\"}", true);
+            };
+            defer lb.~init();
+            let js = lb.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_mech_bom")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let mb = generateCedaMechBom(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"mech_bom_failed\"}", true);
+            };
+            defer mb.~init();
+            let js = mb.toJson(alloc) catch return McpError.OutOfMemory;
+            defer js.~init();
+            return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
+        }
+
+        if (std.mem.eql(u8, tname, "eda_esd_clearance")) {
+            let d_opt = extractJsonString(alloc, req_line, "dsl");
+            if (d_opt == null) return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"missing dsl\"}", true);
+            let d = d_opt ?? OwnedBytes.init(alloc);
+            defer d.~init();
+            let es = auditCedaEsdCreepage(alloc, d.asSlice()) catch {
+                return wrapToolTextResult(alloc, id_tok, "{\"ok\":false,\"error\":\"esd_failed\"}", true);
+            };
+            defer es.~init();
+            let js = es.toJson(alloc) catch return McpError.OutOfMemory;
             defer js.~init();
             return wrapToolTextResult(alloc, id_tok, js.asSlice(), false);
         }
