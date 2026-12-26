@@ -550,3 +550,103 @@ pub fn isDiagSegClear(
     }
     return true;
 }
+
+fn ptNear(ax: f64, ay: f64, bx: f64, by: f64): bool {
+    const dx = ax - bx;
+    const dy = ay - by;
+    return (dx * dx + dy * dy) < 0.0025; // <= 0.05 mm
+}
+
+/// Removes exact/reversed duplicate copper segments AND shorter collinear overlapping
+/// sub-segments sharing an endpoint on the same layer & net (eliminates 0.0-deg backtrack overlaps!).
+pub fn dedupCollinearSegments(alloc: std.mem.Allocator, segs: *ManagedVec<RouteSegment>): void!RouterError {
+    const n = segs.length();
+    if (n <= 1) return;
+    let keep = ManagedVec<u8>.init(alloc);
+    defer keep.~init();
+    let k: usize = 0;
+    while (k < n) : (k += 1) keep.push(1) catch return RouterError.OutOfMemory;
+
+    let i: usize = 0;
+    while (i < n) : (i += 1) {
+        if ((keep.get(i) ?? 0) == 0) continue;
+        const a = segs.get(i) ?? continue;
+        const adx = a.x2 - a.x1;
+        const ady = a.y2 - a.y1;
+        const alen = @sqrt(adx * adx + ady * ady);
+        if (alen < 0.005) {
+            if (p := keep.atMut(i)) p.* = 0;
+            continue;
+        }
+
+        let j: usize = i + 1;
+        while (j < n) : (j += 1) {
+            if ((keep.get(j) ?? 0) == 0) continue;
+            const b = segs.get(j) ?? continue;
+            if (a.layer_idx != b.layer_idx || a.net_code != b.net_code) continue;
+
+            // 1. Exact or reversed duplicate segment -> keep wider, drop j
+            if ((ptNear(a.x1, a.y1, b.x1, b.y1) && ptNear(a.x2, a.y2, b.x2, b.y2)) ||
+                (ptNear(a.x1, a.y1, b.x2, b.y2) && ptNear(a.x2, a.y2, b.x1, b.y1)))
+            {
+                if (b.width_mm > a.width_mm) {
+                    if (ap := segs.atMut(i)) ap.width_mm = b.width_mm;
+                }
+                if (kp := keep.atMut(j)) kp.* = 0;
+                continue;
+            }
+
+            // 2. Shared-endpoint collinear overlap (0.0-deg backtrack) -> drop shorter overlapping sub-segment
+            const bdx = b.x2 - b.x1;
+            const bdy = b.y2 - b.y1;
+            const blen = @sqrt(bdx * bdx + bdy * bdy);
+            if (blen < 0.005) {
+                if (kp := keep.atMut(j)) kp.* = 0;
+                continue;
+            }
+
+            let cos_same: f64 = -2.0;
+            if (ptNear(a.x1, a.y1, b.x1, b.y1)) {
+                cos_same = (adx * bdx + ady * bdy) / (alen * blen);
+            } else if (ptNear(a.x1, a.y1, b.x2, b.y2)) {
+                cos_same = (adx * (-bdx) + ady * (-bdy)) / (alen * blen);
+            } else if (ptNear(a.x2, a.y2, b.x1, b.y1)) {
+                cos_same = ((-adx) * bdx + (-ady) * bdy) / (alen * blen);
+            } else if (ptNear(a.x2, a.y2, b.x2, b.y2)) {
+                cos_same = ((-adx) * (-bdx) + (-ady) * (-bdy)) / (alen * blen);
+            }
+
+            if (cos_same > 0.992) {
+                if (alen >= blen) {
+                    if (b.width_mm > a.width_mm) {
+                        if (ap := segs.atMut(i)) ap.width_mm = b.width_mm;
+                    }
+                    if (kp := keep.atMut(j)) kp.* = 0;
+                } else {
+                    if (a.width_mm > b.width_mm) {
+                        if (bp := segs.atMut(j)) bp.width_mm = a.width_mm;
+                    }
+                    if (kp := keep.atMut(i)) kp.* = 0;
+                    break;
+                }
+            }
+        }
+    }
+
+    let cleaned = ManagedVec<RouteSegment>.init(alloc);
+    defer cleaned.~init();
+    let m: usize = 0;
+    while (m < n) : (m += 1) {
+        if ((keep.get(m) ?? 0) != 0) {
+            const s = segs.get(m) ?? continue;
+            cleaned.push(s) catch return RouterError.OutOfMemory;
+        }
+    }
+
+    segs.truncate(0);
+    let r: usize = 0;
+    while (r < cleaned.length()) : (r += 1) {
+        const s = cleaned.get(r) ?? continue;
+        segs.push(s) catch return RouterError.OutOfMemory;
+    }
+}

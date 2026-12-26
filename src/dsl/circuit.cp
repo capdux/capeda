@@ -1116,14 +1116,17 @@ pub struct CircuitDesign {
         let rb16: [16]u8 = undefined; let rb17: [16]u8 = undefined; let rb18: [16]u8 = undefined;
         let rb19: [16]u8 = undefined; let rb20: [16]u8 = undefined; let rb21: [16]u8 = undefined;
         let rb22: [16]u8 = undefined; let rb23: [16]u8 = undefined;
+        let rb24: [16]u8 = undefined; let rb25: [16]u8 = undefined; let rb26: [16]u8 = undefined;
+        let q_idx: u32 = 1;
+        let sw_idx: u32 = 1;
         const mk1 = _.allocRef('U', &_.next_u_idx, &rb1);
         const mk2 = _.allocRef('U', &_.next_u_idx, &rb2);
         const mk3 = _.allocRef('U', &_.next_u_idx, &rb3);
         const j_fpc = _.allocRef('J', &_.next_j_idx, &rb4);
-        const sw_usr = _.allocRef('U', &_.next_u_idx, &rb5);
-        const q_led = _.allocRef('U', &_.next_u_idx, &rb6);
-        const q_drv = _.allocRef('U', &_.next_u_idx, &rb10);
-        const q_lvl = _.allocRef('U', &_.next_u_idx, &rb11);
+        const sw_usr = _.allocRef('S', &sw_idx, &rb5);
+        const q_led = _.allocRef('Q', &q_idx, &rb6);
+        const q_drv = _.allocRef('Q', &q_idx, &rb10);
+        const q_lvl = _.allocRef('Q', &q_idx, &rb11);
         const r_pg = _.allocRef('R', &_.next_r_idx, &rb12);
         const r_lv1 = _.allocRef('R', &_.next_r_idx, &rb13);
         const r_lv2 = _.allocRef('R', &_.next_r_idx, &rb14);
@@ -1134,6 +1137,10 @@ pub struct CircuitDesign {
         // Always-on TOP_3V3 LDO (keeps DOA LED ring RED & VOL+/- touch alive even when side DPDT hard-mute cuts MIC_VDD!)
         const u_ldo_t = _.allocRef('U', &_.next_u_idx, &rb16);
         const c_ldo_t = _.allocRef('C', &_.next_c_idx, &rb17);
+        // 5V FPC bulk surge cap (10uF 0603 for 6x WS2812B peak current) + local 100nF bypass caps for both TTP223B touch ICs
+        const c_bulk5v = _.allocRef('C', &_.next_c_idx, &rb24);
+        const c_volm = _.allocRef('C', &_.next_c_idx, &rb25);
+        const c_volp = _.allocRef('C', &_.next_c_idx, &rb26);
         // 2x TTP223B Capacitive Touch ICs + 2x Ø5x6mm Touch Spring Pads (VOL- Left / VOL+ Right) -> Korvo-1 1-wire ADC Ladder!
         const u_volm = _.allocRef('U', &_.next_u_idx, &rb18);
         const u_volp = _.allocRef('U', &_.next_u_idx, &rb19);
@@ -1154,19 +1161,22 @@ pub struct CircuitDesign {
         _.addComponent(q_led, "Transistor:AO3401A", "C15127", "AO3401A-PMOS", "Package_TO_SOT_SMD:SOT-23", cx - 9.0, cy - 4.0, 0.0, 14, true)?;
         _.addComponent(q_drv, "Transistor:BSS138", "C78284", "BSS138-PGDRV", "Package_TO_SOT_SMD:SOT-23", cx - 9.0, cy + 4.5, 0.0, 8, true)?;
         _.addComponent(r_pg, "Passive:R_0402_100K", "C25741", "100k", "Resistor_SMD:R_0402_1005Metric", cx - 4.5, cy - 6.5, 0.0, 1, true)?;
-        // Always-on TOP_3V3 LDO (ME6211C33M5G-N from VSYS 5V) + decoupling cap
+        // Always-on TOP_3V3 LDO (ME6211C33M5G-N from VSYS 5V) + 10uF 5V bulk surge cap + 1uF LDO output cap
         _.addComponent(u_ldo_t, "Power:ME6211C33M5G-N", "C82942", "ME6211-TOP-3V3", "Package_TO_SOT_SMD:SOT-23-5", cx, cy + 8.5, 0.0, 15, true)?;
         _.addComponent(c_ldo_t, "Passive:C_0402_1uF", "C52923", "1uF", "Capacitor_SMD:C_0402_1005Metric", cx, cy + 13.0, 0.0, 2, true)?;
+        _.addComponent(c_bulk5v, "Passive:C_0603_10uF", "C19702", "10uF", "Capacitor_SMD:C_0603_1608Metric", cx - 5.5, cy - 17.5, 0.0, 4, true)?;
         // Official Korvo-1 Sheet 3 3.3V->5V WS2812B Data Level Shifter (BSS138 + 10k + 1k) + 100nF RGB decoupling
         _.addComponent(q_lvl, "Transistor:BSS138", "C78284", "BSS138-LVL", "Package_TO_SOT_SMD:SOT-23", cx + 9.0, cy - 4.0, 0.0, 8, true)?;
         _.addComponent(r_lv1, "Passive:R_0402_10K", "C25744", "10k", "Resistor_SMD:R_0402_1005Metric", cx + 9.0, cy + 4.5, 0.0, 1, true)?;
         _.addComponent(r_lv2, "Passive:R_0402_1K", "C11702", "1k", "Resistor_SMD:R_0402_1005Metric", cx + 4.5, cy - 6.5, 0.0, 1, true)?;
         _.addComponent(c_rgb, "Passive:C_0402_100nF", "C1525", "100nF", "Capacitor_SMD:C_0402_1005Metric", cx, cy + 17.5, 0.0, 1, true)?;
-        // Left VOL- & Right VOL+ Capacitive Touch Spring Pads (Ø5x6mm springs touch PA12 dome underside) + Local TTP223B ICs!
+        // Left VOL- & Right VOL+ Capacitive Touch Spring Pads (Ø5x6mm springs touch PA12 dome underside) + Local TTP223B ICs + 100nF bypass!
         _.addComponent(tp_volm, "Touch:TouchSpring_6mm", "C80757", "TOUCH-VOL-MINUS", "Touch:TouchSpring_6mm", cx - 22.0, cy, 0.0, 5, true)?;
         _.addComponent(tp_volp, "Touch:TouchSpring_6mm", "C80757", "TOUCH-VOL-PLUS", "Touch:TouchSpring_6mm", cx + 22.0, cy, 0.0, 5, true)?;
         _.addComponent(u_volm, "Touch:TTP223B-BA6", "C80757", "TTP223B-VOL-", "Package_TO_SOT_SMD:SOT-23-6", cx - 21.0, cy + 8.5, 0.0, 18, true)?;
         _.addComponent(u_volp, "Touch:TTP223B-BA6", "C80757", "TTP223B-VOL+", "Package_TO_SOT_SMD:SOT-23-6", cx + 21.0, cy + 8.5, 0.0, 18, true)?;
+        _.addComponent(c_volm, "Passive:C_0402_100nF", "C1525", "100nF", "Capacitor_SMD:C_0402_1005Metric", cx - 21.0, cy + 14.0, 0.0, 1, true)?;
+        _.addComponent(c_volp, "Passive:C_0402_100nF", "C1525", "100nF", "Capacitor_SMD:C_0402_1005Metric", cx + 21.0, cy + 14.0, 0.0, 1, true)?;
         _.addComponent(r_volm, "Passive:R_0402_10K", "C25744", "10k", "Resistor_SMD:R_0402_1005Metric", cx - 14.5, cy + 9.5, 0.0, 1, true)?;
         _.addComponent(r_volp, "Passive:R_0402_3.3K", "C25890", "3.3k", "Resistor_SMD:R_0402_1005Metric", cx + 14.5, cy + 9.5, 0.0, 1, true)?;
         // Aligned 12P Shielded FPC at EXACT (34.0, 12.0) matching Mainboard J5!
@@ -1196,10 +1206,13 @@ pub struct CircuitDesign {
         _.connectPin("MIC_VDD", c_m2, "1", "1")?; _.connectPin("GND", c_m2, "2", "2")?;
         _.connectPin("MIC_VDD", c_m3, "1", "1")?; _.connectPin("GND", c_m3, "2", "2")?;
 
-        // Always-on TOP_3V3 LDO (VSYS 5V -> TOP_3V3 3.3V)
+        // Always-on TOP_3V3 LDO (VSYS 5V -> TOP_3V3 3.3V) + 10uF 5V bulk surge cap + local TTP223B 100nF bypass caps
         _.connectPin("VSYS", u_ldo_t, "1", "VIN")?; _.connectPin("GND", u_ldo_t, "2", "GND")?;
         _.connectPin("VSYS", u_ldo_t, "3", "EN")?; _.connectPin("TOP_3V3", u_ldo_t, "5", "VOUT")?;
         _.connectPin("TOP_3V3", c_ldo_t, "1", "1")?; _.connectPin("GND", c_ldo_t, "2", "2")?;
+        _.connectPin("VSYS", c_bulk5v, "1", "1")?; _.connectPin("GND", c_bulk5v, "2", "2")?;
+        _.connectPin("TOP_3V3", c_volm, "1", "1")?; _.connectPin("GND", c_volm, "2", "2")?;
+        _.connectPin("TOP_3V3", c_volp, "1", "1")?; _.connectPin("GND", c_volp, "2", "2")?;
 
         // 1-Wire 3-Key ADC Ladder on KEY_USER (Idle=3.30V, VOL-=2.64V, VOL+=1.31V, Combo=0.66V, KEY_USER=0.00V!)
         _.connectPin("KEY_USER", sw_usr, "1", "1")?; _.connectPin("GND", sw_usr, "2", "2")?;

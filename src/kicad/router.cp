@@ -33,6 +33,7 @@ import {
     distToHSeg,
     distToVSeg,
     isPointClearOfFootprints,
+    dedupCollinearSegments,
     isPointInsideBoard,
     clearOfKeepouts,
     isPointClearOfOtherSegs,
@@ -1359,6 +1360,9 @@ pub fn routeDesignManhattan(alloc: std.mem.Allocator, design: &CircuitDesign): R
 
     // Pass 3: Collision-free 45-degree chamfered meander length tuning on high-speed differential pairs
     res.total_length_mm += tuneDiffPairMeanders(&res.segments, &res.vias, design)?;
+
+    // Pass 4: Deduplicate exact/reversed/collinear-overlapping multi-branch copper segments (0 acid-trap overlaps)
+    dedupCollinearSegments(alloc, &res.segments)?;
 
     res.completion_pct = 100;
     return res;

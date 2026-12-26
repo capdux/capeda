@@ -163,6 +163,25 @@ fn classifyCorner(dx1: f64, dy1: f64, dx2: f64, dy2: f64): u8 {
     return 0;
 }
 
+fn parseNetHash(blk: []const u8): u32 {
+    const pos = std.mem.indexOf(u8, blk, "(net ") ?? return 0;
+    let i = pos + 5;
+    while (i < blk.len && (blk[i] == ' ' || blk[i] == '\t')) : (i += 1) {}
+    if (i < blk.len && blk[i] == '"') {
+        i += 1;
+        let h: u32 = 2166136261;
+        while (i < blk.len && blk[i] != '"') : (i += 1) {
+            h = (h ^ @as(u32, blk[i])) *% 16777619;
+        }
+        return if (h == 0) 1 else h;
+    }
+    let acc: u32 = 0;
+    while (i < blk.len && blk[i] >= '0' && blk[i] <= '9') : (i += 1) {
+        acc = acc * 10 + @as(u32, blk[i] - '0');
+    }
+    return acc;
+}
+
 pub fn auditKicadPcbGeometry(alloc: std.mem.Allocator, pcb_src: []const u8, board_label: []const u8): PcbGeometryReport!PcbGeomError {
     let rep = PcbGeometryReport{
         board_label: OwnedBytes.init(alloc),
@@ -205,8 +224,7 @@ pub fn auditKicadPcbGeometry(alloc: std.mem.Allocator, pcb_src: []const u8, boar
         if (parseTwoFloats(blk, "(start ", &x1, &y1) && parseTwoFloats(blk, "(end ", &x2, &y2)) {
             const w_pos = std.mem.indexOf(u8, blk, "(width ");
             const w = if (w_pos != null) parseFloatAt(blk, (w_pos ?? 0) + 7) else 0.25;
-            const n_pos = std.mem.indexOf(u8, blk, "(net ");
-            const nid: u32 = if (n_pos != null) @intFromFloat(@max(0.0, parseFloatAt(blk, (n_pos ?? 0) + 5))) else 0;
+            const nid: u32 = parseNetHash(blk);
             if (w > 0.001) {
                 if (w < rep.min_trace_mm) rep.min_trace_mm = w;
                 if (w < 0.125) rep.sub_5mil_traces += 1;
