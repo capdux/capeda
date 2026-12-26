@@ -65,17 +65,17 @@ pub fn generateDesignMechBom(alloc: std.mem.Allocator, design: &CircuitDesign): 
     if (design.is_circular) {
         style = "Ø76×39mm CNC 6063 Extruded Al Tube ($0 Die) + PA12 RF Dome";
         pcnt = 6;
-        q5 = 86.0;
-        q20 = 49.0;
-        q100 = 28.5;
-        q500 = 16.8;
+        q5 = 138.0;
+        q20 = 86.0;
+        q100 = 64.0;
+        q500 = 46.0;
     } else if (design.corner_chamfer_mm >= 4.0) {
         style = "84×84×28mm R12 Fanless CNC 6061 Al Unibody + PA12 RF Skylight";
         pcnt = 7;
-        q5 = 168.0;
-        q20 = 98.0;
-        q100 = 58.0;
-        q500 = 34.5;
+        q5 = 295.0;
+        q20 = 178.0;
+        q100 = 133.0;
+        q500 = 96.0;
     }
 
     md.appendFmt(
